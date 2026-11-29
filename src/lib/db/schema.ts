@@ -157,6 +157,32 @@ export const rsvps = pgTable(
   ],
 );
 
+/**
+ * Uploaded images. Only processed variants are stored (resized, re-encoded, metadata
+ * stripped); the original upload is never kept.
+ */
+export const mediaAssets = pgTable(
+  "media_assets",
+  {
+    id: uuid("id").primaryKey(),
+    weddingId: uuid("wedding_id")
+      .notNull()
+      .references(() => weddings.id, { onDelete: "cascade" }),
+    kind: text("kind").notNull(), // "couple_photo"
+    /** Storage key prefix; variants are <prefix>-<width>.webp */
+    storageKey: text("storage_key").notNull(),
+    widths: jsonb("widths").$type<number[]>().notNull(),
+    width: integer("width").notNull(),
+    height: integer("height").notNull(),
+    bytes: integer("bytes").notNull(),
+    sha256: text("sha256").notNull(),
+    uploadedBy: uuid("uploaded_by").references(() => users.id, { onDelete: "set null" }),
+    consentAt: timestamp("consent_at", { withTimezone: true }).notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("media_assets_wedding_idx").on(t.weddingId)],
+);
+
 /** Fixed-window counters for rate limiting, keyed by action + subject (IP, account, wedding). */
 export const rateLimits = pgTable("rate_limits", {
   key: text("key").primaryKey(),

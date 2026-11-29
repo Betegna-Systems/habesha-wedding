@@ -244,5 +244,23 @@
   "invite": {
     "dear": "Dear {name},",
     "forPeople": "This invitation is for {count} people."
+  },
+  "photo": {
+    "title": "Couple photo",
+    "help": "A portrait photo works best. JPEG, PNG or WebP, up to 10 MB.",
+    "choose": "Choose a photo",
+    "change": "Change photo",
+    "remove": "Remove photo",
+    "cropTitle": "Position your photo",
+    "zoom": "Zoom",
+    "consent": "We have the right to use this photo and agree to show it on our wedding page.",
+    "use": "Use this photo",
+    "cancel": "Cancel",
+    "uploading": "Uploading… {percent}%",
+    "tooLarge": "This photo is larger than 10 MB. Try a smaller one.",
+    "invalidImage": "We couldn't read this image. Try a JPEG or PNG.",
+    "consentRequired": "Please confirm you have the right to use this photo.",
+    "failed": "Upload failed. Check your connection and try again.",
+    "removed": "Photo removed."
   }
 }

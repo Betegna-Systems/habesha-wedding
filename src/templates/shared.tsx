@@ -50,3 +50,24 @@ export function MapLink({ href, label, className }: { href: string; label: strin
 export function timeLabel(hhmm: string, locale: Locale, date: string) {
   return formatTime(localToInstant(date, hhmm), locale);
 }
+
+/** Couple photo, cropped 4:5 at upload. Served by our own /media route (already resized). */
+export function CouplePhoto({ photoId, alt, className, imgClassName }: { photoId: string; alt: string; className?: string; imgClassName?: string }) {
+  if (!photoId) return null;
+  return (
+    <div className={className}>
+      {/* eslint-disable-next-line @next/next/no-img-element -- variants are pre-sized WebP from /media */}
+      <img
+        src={`/media/${photoId}?w=1200`}
+        srcSet={`/media/${photoId}?w=600 600w, /media/${photoId}?w=1200 1200w`}
+        sizes="(min-width: 640px) 320px, 70vw"
+        width={1200}
+        height={1500}
+        alt={alt}
+        fetchPriority="high"
+        decoding="async"
+        className={`h-full w-full object-cover ${imgClassName ?? ""}`}
+      />
+    </div>
+  );
+}

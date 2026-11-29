@@ -39,6 +39,8 @@ export const weddingConfigSchema = z.object({
     .default(""),
   dressCode: optional(120),
   schedule: z.array(scheduleItemSchema).max(12).default([]),
+  /** media_assets id of the couple photo, or "" for none. */
+  photoId: z.union([z.uuid(), z.literal("")]).optional().default(""),
   accent: z.enum(["gold", "burgundy", "emerald", "charcoal"]).default("gold"),
   sections: z
     .object({

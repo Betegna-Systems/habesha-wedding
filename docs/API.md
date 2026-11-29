@@ -25,3 +25,11 @@ Session cookie required; caller must be a member of the wedding. Returns `text/c
 ### `GET /i/{token}`
 
 Personal invitation page. Shows the published wedding with the guest's name; the RSVP is recorded against that guest. Unknown, revoked or unpublished → not-found page. Sends `Referrer-Policy: no-referrer` and `noindex`.
+
+### `POST /api/v1/weddings/{id}/photo` · `DELETE /api/v1/weddings/{id}/photo`
+
+Upload, replace or remove the couple photo. Session required (editor or owner); same-origin only (`Sec-Fetch-Site`/`Origin` check); 30 uploads/hour per user. POST body is `multipart/form-data`: `file` (JPEG/PNG/WebP/AVIF, ≤ 10 MB), `crop` (JSON `{x,y,width,height}` in pixels of the rotated image, or `null`), `consent` (`"true"`). Returns `{id,width,height}`. Errors: `400 invalidImage|consent|invalid`, `401`, `403`, `404`, `413 tooLarge`, `429`.
+
+### `GET /media/{assetId}?w=600|1200`
+
+Serves a processed image. Public (cached a year, immutable) if the wedding is published; otherwise only to the wedding's members (`no-store`). Missing and private look the same (`404`).

@@ -12,7 +12,7 @@ docker compose -f infra/docker-compose.yml up -d --build
 What happens: Postgres starts → `migrate` applies SQL migrations and exits → `app` starts → Nginx serves HTTPS on 443 and redirects 80.
 
 - Postgres and the app are **not** published to the host; only Nginx is. The app trusts `X-Real-IP` for rate limiting because of this — keep it that way.
-- MinIO is behind the `media` profile until M2 (`--profile media`).
+- MinIO holds photos in a private `media` bucket (created by `minio-init`). It is not published to the host. Back up the `miniodata` volume along with Postgres.
 
 ## Backups (to finish in M5)
 

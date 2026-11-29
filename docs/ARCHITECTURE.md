@@ -33,6 +33,12 @@ Modules: `identity`, `wedding`, `rsvp`, `template` (config schema), `audit`.
 - **Proxy** (`src/proxy.ts`) only redirects; it is not trusted for auth.
 - **Public pages** are `noindex`; shared by link only.
 
+## Media
+
+`src/lib/storage.ts` hides where files live: `local` driver (development, tests) or `s3` (MinIO on the VPS, or any S3-compatible bucket). Buckets are private; images reach browsers only through `/media/<id>`, which checks the wedding is published or the viewer is a member.
+
+Couple photos are uploaded through the app (ADR 0005): the server decodes the file (never trusting its name or MIME type), refuses SVG and other formats, caps pixel count, applies EXIF rotation, crops to the box the couple chose, writes 600 and 1200 px WebP, and drops all metadata (phones embed GPS location). Originals are not kept.
+
 ## Dates
 
 `src/lib/dates.ts`. Couples enter a Gregorian date and time; we store the instant (`starts_at`, timestamptz) computed in Africa/Addis_Ababa (UTC+3, no DST). Ethiopian dates are produced by ICU (`Intl.DateTimeFormat` with `calendar: "ethiopic"`), never by hand-written rules, and are tested against known dates (New Year, Pagume 6, Genna, Timket).

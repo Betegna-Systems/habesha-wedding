@@ -140,3 +140,49 @@ test("personal invitation link → guest RSVP shows on the guest list", async ({
   await expect(page.getByText("Joyfully accept · 3")).toBeVisible();
   await expect(page.getByText("Link opened")).toBeVisible();
 });
+
+test("couple photo: pick, crop, upload, show on the published page", async ({ page, browser }, info) => {
+  const sharp = (await import("sharp")).default;
+  const photo = await sharp({ create: { width: 1600, height: 1200, channels: 3, background: "#8b5a2b" } }).jpeg().toBuffer();
+  const id = `${info.project.name}-p-${Date.now()}`;
+
+  await page.goto("/en/register");
+  await page.getByLabel("Your full name").fill("Liya Haile");
+  await page.getByLabel("Email").fill(`photo-${id}@example.com`);
+  await page.getByLabel("Password").fill("a good long password");
+  await page.getByRole("button", { name: "Create account" }).click();
+  await page.getByLabel("Bride's name").fill("Liya");
+  await page.getByLabel("Groom's name").fill("Natnael");
+  await page.getByLabel("Wedding date (Gregorian)").fill("2027-04-10");
+  await page.getByRole("button", { name: "Continue to the editor" }).click();
+  await page.locator("[data-editor-ready]").waitFor();
+
+  await page.getByText("Couple photo", { exact: true }).click();
+  await page.locator('input[type="file"]').setInputFiles({ name: "us.jpg", mimeType: "image/jpeg", buffer: photo });
+  const dialog = page.getByRole("dialog", { name: "Position your photo" });
+  await expect(dialog).toBeVisible();
+  await dialog.getByRole("button", { name: "Use this photo" }).click();
+  await expect(dialog.getByText("Please confirm you have the right to use this photo.")).toBeVisible();
+  await dialog.getByRole("checkbox").check();
+  await dialog.getByRole("button", { name: "Use this photo" }).click();
+  await expect(dialog).toBeHidden();
+  await expect(page.getByRole("button", { name: "Remove photo" })).toBeVisible();
+
+  // Survives a reload (stored on the wedding, not just in the editor)
+  await page.reload();
+  await page.locator("[data-editor-ready]").waitFor();
+  await page.getByText("Couple photo", { exact: true }).click();
+  await expect(page.getByRole("button", { name: "Remove photo" })).toBeVisible();
+
+  await page.getByRole("button", { name: "Publish" }).first().click();
+  await page.getByRole("dialog").getByRole("button", { name: "Publish" }).click();
+  const path = new URL((await page.getByRole("link", { name: /\/w\// }).getAttribute("href"))!).pathname;
+
+  const ctx = await browser.newContext();
+  const guest = await ctx.newPage();
+  await guest.goto(path);
+  const img = guest.getByRole("img", { name: "Liya & Natnael" });
+  await expect(img).toBeVisible();
+  await expect.poll(() => img.evaluate((el: HTMLImageElement) => el.complete && el.naturalWidth)).toBeGreaterThan(0);
+  await ctx.close();
+});

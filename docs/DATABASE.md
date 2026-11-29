@@ -13,6 +13,7 @@ PostgreSQL 16. Schema in `src/lib/db/schema.ts`; migrations in `drizzle/` (gener
 | `rsvps` | Guest answers | `edit_token_hash` unique; `attendee_count` is 0 when declined; `guest_id` (unique, nullable) when answered through a personal link — one RSVP per guest. |
 | `guests` | People a couple invites | `household_size` = people covered by one invitation. Max 2000 per wedding. |
 | `invitations` | Personal links `/i/<token>` | 128-bit token stored **in plain text** so couples can copy links again; it only grants viewing the published page and answering as that guest. "New link" revokes the old one. `first_opened_at` is a signal, not proof of reading. |
+| `media_assets` | Uploaded images | Only processed WebP variants (600/1200 px, metadata stripped) are stored, at `<storage_key>-<width>.webp`. `consent_at` records the uploader's confirmation. Replacing or removing a photo deletes its files. |
 | `rate_limits` | Fixed-window counters | Key like `login-ip:<ip>`. Safe to truncate. |
 | `audit_logs` | Sensitive actions | register, wedding create/publish/unpublish. Append-only by convention. |
 
@@ -24,4 +25,4 @@ PostgreSQL 16. Schema in `src/lib/db/schema.ts`; migrations in `drizzle/` (gener
 
 ## Planned (from the plan doc)
 
-M2: `media_assets`. M3: `messages`, `reports`. M4: `plans`, `orders`, `payments`.
+M3: `messages`, `reports`. M4: `plans`, `orders`, `payments`.

@@ -13,6 +13,7 @@ import { Countdown } from "@/components/wedding/countdown";
 import { RsvpForm } from "@/components/wedding/rsvp-form";
 import { Button, buttonClass } from "@/components/ui/button";
 import { Field, Input, Select, Textarea } from "@/components/ui/field";
+import { PhotoField } from "./photo-field";
 
 type Draft = { templateKey: TemplateKey; defaultLocale: Locale; config: WeddingConfig };
 type SaveStatus = "idle" | "saving" | "saved" | "error" | "invalid";
@@ -139,6 +140,23 @@ export function Editor({
               <Field label={t("editor.message")} htmlFor="message">
                 <Textarea id="message" value={c.message} maxLength={600} rows={4} placeholder={t("editor.messagePlaceholder")} onChange={(e) => update({ message: e.target.value })} />
               </Field>
+            </Group>
+
+            <Group title={t("photo.title")}>
+              <PhotoField
+                weddingId={weddingId}
+                photoId={c.photoId}
+                beforeUpload={() => save(draft)}
+                onChange={(photoId) => {
+                  // The server already stored this on the wedding; mirror it locally without re-saving.
+                  setDraft((d) => {
+                    const next = { ...d, config: { ...d.config, photoId } };
+                    lastSaved.current = JSON.stringify(next);
+                    return next;
+                  });
+                  setStatus("saved");
+                }}
+              />
             </Group>
 
             <Group title={t("editor.sectionDate")} open>

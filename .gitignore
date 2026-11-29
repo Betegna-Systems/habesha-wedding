@@ -49,3 +49,6 @@ next-env.d.ts
 # deployment secrets
 infra/.env
 infra/certs
+
+# uploaded media (local storage driver)
+/storage

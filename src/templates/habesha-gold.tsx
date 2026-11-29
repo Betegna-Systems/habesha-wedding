@@ -1,5 +1,5 @@
 import { useId } from "react";
-import { MapLink, accentStyle, timeLabel, weddingDateLines, type TemplateProps } from "./shared";
+import { CouplePhoto, MapLink, accentStyle, timeLabel, weddingDateLines, type TemplateProps } from "./shared";
 
 /**
  * Habesha Gold — warm ivory, a woven tibeb-style border and a geometric cross ornament.
@@ -25,6 +25,12 @@ export function HabeshaGold({ config, locale, labels, slots, mode = "page" }: Te
             {config.headline || labels.weddingOf}
           </p>
           <Ornament className="mt-8 w-44 text-[var(--accent)]" />
+          <CouplePhoto
+            photoId={config.photoId}
+            alt={`${config.brideName} ${labels.and} ${config.groomName}`}
+            className="mt-8 aspect-[4/5] w-48 rounded-t-full border border-[var(--accent)] p-1.5 sm:w-60"
+            imgClassName="rounded-t-full"
+          />
           <h1 className="mt-8 font-display text-[2.75rem] leading-[1.05] sm:text-7xl">
             <span className="block">{config.brideName}</span>
             <span className="my-3 block font-display text-2xl italic text-[var(--accent-ink)] sm:text-3xl">{labels.and}</span>

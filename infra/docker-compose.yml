@@ -34,13 +34,19 @@ services:
     environment:
       DATABASE_URL: postgres://wedding:${POSTGRES_PASSWORD}@postgres:5432/wedding
       APP_URL: ${APP_URL:?set APP_URL in infra/.env}
+      STORAGE_DRIVER: s3
+      S3_ENDPOINT: http://minio:9000
+      S3_BUCKET: media
+      S3_ACCESS_KEY: ${MINIO_ROOT_USER:-wedding}
+      S3_SECRET_KEY: ${MINIO_ROOT_PASSWORD}
     depends_on:
       migrate: { condition: service_completed_successfully }
+      minio-init: { condition: service_completed_successfully }
     # Not published: Nginx is the only entry point, which is why the app trusts X-Real-IP.
     expose: ["3000"]
 
   minio:
-    # Object storage for photos (used from M2). Kept here so the stack matches the architecture.
+    # Private object storage for photos. Not published to the host; the app serves images.
     image: minio/minio:latest
     restart: unless-stopped
     command: server /data --console-address ":9001"
@@ -49,7 +55,23 @@ services:
       MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:?set MINIO_ROOT_PASSWORD in infra/.env}
     volumes:
       - miniodata:/data
-    profiles: ["media"]
+    healthcheck:
+      test: ["CMD", "mc", "ready", "local"]
+      interval: 5s
+      retries: 10
+
+  minio-init:
+    # Creates the private "media" bucket once.
+    image: minio/mc:latest
+    depends_on:
+      minio: { condition: service_healthy }
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - mc alias set local http://minio:9000 "$${MINIO_ROOT_USER}" "$${MINIO_ROOT_PASSWORD}" && mc mb --ignore-existing local/media && mc anonymous set none local/media
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-wedding}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD}
+    restart: "no"
 
   nginx:
     image: nginx:1.27-alpine

@@ -1,4 +1,4 @@
-import { MapLink, accentStyle, timeLabel, weddingDateLines, type TemplateProps } from "./shared";
+import { CouplePhoto, MapLink, accentStyle, timeLabel, weddingDateLines, type TemplateProps } from "./shared";
 
 /** Modern Minimal — white space, large type, hairline rules and one accent colour. */
 export function ModernMinimal({ config, locale, labels, slots, mode = "page" }: TemplateProps) {
@@ -10,11 +10,18 @@ export function ModernMinimal({ config, locale, labels, slots, mode = "page" }: 
       <div className="mx-auto max-w-5xl px-6 sm:px-12">
         <header className={`flex flex-col justify-between ${mode === "page" ? "min-h-[90svh] py-10 sm:py-14" : "py-10"}`}>
           <p className="text-[11px] font-medium uppercase tracking-[0.35em] text-[#6B6762]">{config.headline || labels.weddingOf}</p>
-          <h1 className="my-14 font-display text-[3.25rem] leading-[0.95] tracking-tight sm:text-8xl">
-            <span className="block">{config.brideName}</span>
-            <span className="block pl-[0.6em] text-[0.55em] italic text-[var(--accent-ink)]">{labels.and}</span>
-            <span className="block">{config.groomName}</span>
-          </h1>
+          <div className={`my-12 flex flex-col gap-10 ${mode === "page" ? "sm:flex-row sm:items-end sm:justify-between" : ""}`}>
+            <h1 className="font-display text-[3.25rem] leading-[0.95] tracking-tight sm:text-8xl">
+              <span className="block">{config.brideName}</span>
+              <span className="block pl-[0.6em] text-[0.55em] italic text-[var(--accent-ink)]">{labels.and}</span>
+              <span className="block">{config.groomName}</span>
+            </h1>
+            <CouplePhoto
+              photoId={config.photoId}
+              alt={`${config.brideName} ${labels.and} ${config.groomName}`}
+              className={`aspect-[4/5] w-full max-w-xs shrink-0 overflow-hidden ${mode === "page" ? "sm:w-72" : ""}`}
+            />
+          </div>
           <dl className="grid gap-6 border-t border-[#282522] pt-6 sm:grid-cols-3">
             <div>
               <dt className="sr-only">{labels.date}</dt>
