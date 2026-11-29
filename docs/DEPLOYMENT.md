@@ -14,15 +14,15 @@ What happens: Postgres starts → `migrate` applies SQL migrations and exits →
 - Postgres and the app are **not** published to the host; only Nginx is. The app trusts `X-Real-IP` for rate limiting because of this — keep it that way.
 - MinIO holds photos in a private `media` bucket (created by `minio-init`). It is not published to the host. Back up the `miniodata` volume along with Postgres.
 
-## Backups (to finish in M5)
+## Health and housekeeping
 
-Nightly logical dump, kept 14 days, copied off the server:
+- `GET /api/health` → `{"ok":true}` when the app can reach the database (used by the Docker healthcheck; point an uptime monitor at it).
+- Daily: `docker compose -f infra/docker-compose.yml run --rm migrate node --experimental-strip-types scripts/cleanup.mts` (expired sessions, old rate-limit rows).
+- First admin: register normally, then `docker compose -f infra/docker-compose.yml run --rm migrate node --experimental-strip-types scripts/grant-admin.mts you@example.com`.
 
-```bash
-docker compose -f infra/docker-compose.yml exec -T postgres pg_dump -U wedding -Fc wedding > backup-$(date +%F).dump
-```
+## Backups
 
-A restore drill is part of the M5 gate.
+`infra/backup/backup.sh` dumps Postgres and mirrors the MinIO bucket, keeps 14 days, and copies off-server when `BACKUP_REMOTE` is set. Run it from cron nightly. Practise a restore with [infra/backup/restore.md](../infra/backup/restore.md) before launch.
 
 ## Not verified yet
 

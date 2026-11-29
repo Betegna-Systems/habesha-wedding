@@ -6,7 +6,7 @@ import { formatWeddingDate, localToInstant } from "@/lib/dates";
 import { getMessages, type Locale } from "@/lib/i18n";
 import { useI18n } from "@/lib/i18n/client";
 import { weddingConfigSchema, type WeddingConfig } from "@/modules/template/config";
-import { saveWeddingAction, setPublishedAction } from "@/modules/wedding/actions";
+import { deleteWeddingAction, saveWeddingAction, setPublishedAction } from "@/modules/wedding/actions";
 import { templateComponents } from "@/templates";
 import { templateKeys, templateMeta, type TemplateKey } from "@/templates/registry";
 import { Countdown } from "@/components/wedding/countdown";
@@ -266,6 +266,22 @@ export function Editor({
               <p className="pt-2 text-[13px] text-muted">
                 {t("editor.slug")}: <span className="font-mono text-ink">/w/{slug}</span>
               </p>
+            </Group>
+
+            <Group title={t("editor.dangerZone")}>
+              <Button
+                type="button"
+                variant="danger"
+                size="sm"
+                onClick={async () => {
+                  if (confirm(t("editor.deleteConfirm"))) {
+                    dirty.current = false;
+                    await deleteWeddingAction(weddingId, locale);
+                  }
+                }}
+              >
+                {t("editor.deleteWedding")}
+              </Button>
             </Group>
           </div>
         </div>

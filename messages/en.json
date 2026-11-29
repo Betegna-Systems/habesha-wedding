@@ -141,7 +141,10 @@
     "language": "Page language",
     "slug": "Page address",
     "publishConfirm": "Anyone with the link will be able to see your wedding page.",
-    "required": "Required"
+    "required": "Required",
+    "deleteWedding": "Delete this wedding",
+    "deleteConfirm": "Delete this wedding, its guest list, RSVPs, cards and photos? This can't be undone.",
+    "dangerZone": "Delete"
   },
   "wedding": {
     "invite": "You are invited",

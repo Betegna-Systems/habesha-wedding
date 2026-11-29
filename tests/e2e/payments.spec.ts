@@ -8,6 +8,8 @@ import postgres from "postgres";
 const PAID_BASE = process.env.E2E_PAID_BASE_URL ?? "http://localhost:3001";
 test.use({ baseURL: PAID_BASE });
 
+const REF = `CJK${Date.now().toString(36).toUpperCase()}`;
+
 test("publish needs a package → manual Telebirr → admin approves → publish works", async ({ page, browser }) => {
   test.skip(test.info().project.name !== "desktop", "one device is enough for the payment flow");
   const id = Date.now();
@@ -33,7 +35,7 @@ test("publish needs a package → manual Telebirr → admin approves → publish
   await page.getByLabel("Telebirr transaction ID").fill("ABC-12");
   await page.getByRole("button", { name: "Submit for verification" }).click();
   await expect(page.getByText(/doesn't look like a Telebirr transaction ID/)).toBeVisible();
-  await page.getByLabel("Telebirr transaction ID").fill("CJK7ABC123");
+  await page.getByLabel("Telebirr transaction ID").fill(REF);
   await page.getByRole("button", { name: "Submit for verification" }).click();
   await expect(page.getByText(/We're checking your payment/)).toBeVisible();
 
@@ -51,13 +53,13 @@ test("publish needs a package → manual Telebirr → admin approves → publish
   await sql`update users set role = 'admin' where email = ${adminEmail}`;
   await sql.end();
   await admin.goto("/en/admin?tab=orders");
-  const row = admin.getByRole("row", { name: /CJK7ABC123/ });
+  const row = admin.getByRole("row", { name: new RegExp(REF) });
   await expect(row).toContainText("awaiting_verification");
   admin.on("dialog", (d) => d.accept());
   await row.getByRole("button", { name: "Approve payment" }).click();
-  await expect(admin.getByRole("row", { name: /CJK7ABC123/ })).toContainText("paid");
+  await expect(admin.getByRole("row", { name: new RegExp(REF) })).toContainText("paid");
   await admin.goto("/en/admin?tab=audit");
-  await expect(admin.getByText("payment.manual.approve")).toBeVisible();
+  await expect(admin.getByText("payment.manual.approve").first()).toBeVisible();
   await ctx.close();
 
   // The couple can publish now, and has a receipt
@@ -69,7 +71,7 @@ test("publish needs a package → manual Telebirr → admin approves → publish
   await page.goto("/en/dashboard/billing");
   await page.getByRole("link", { name: "Receipt" }).click();
   await expect(page.getByRole("heading", { name: "Payment receipt" })).toBeVisible();
-  await expect(page.getByText("Telebirr · CJK7ABC123")).toBeVisible();
+  await expect(page.getByText(`Telebirr · ${REF}`)).toBeVisible();
 });
 
 test("non-admins get a 404 for the admin area", async ({ page }) => {

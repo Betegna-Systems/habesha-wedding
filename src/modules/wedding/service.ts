@@ -4,6 +4,7 @@ import { z } from "zod";
 import { db, schema } from "@/lib/db";
 import { newId } from "@/lib/crypto";
 import { localToInstant } from "@/lib/dates";
+import { storage } from "@/lib/storage";
 import { isLocale } from "@/lib/i18n";
 import { weddingConfigSchema, type WeddingConfig } from "@/modules/template/config";
 import { isTemplateKey } from "@/templates/registry";
@@ -160,4 +161,39 @@ export async function getPublishedWedding(slug: string) {
     .limit(1);
   if (!w) return null;
   return { ...w, config: weddingConfigSchema.parse(w.config) };
+}
+
+/**
+ * Deletes a wedding and everything personal in it: guests, links, RSVPs, cards, photos
+ * (files too). If payments exist, the wedding row is kept only as an empty shell, because
+ * financial records must stay; all personal content is still removed.
+ */
+export async function deleteWedding(actor: Actor, weddingId: string) {
+  await assertWeddingAccess(actor, weddingId, "owner");
+  const assets = await db
+    .select({ storageKey: schema.mediaAssets.storageKey, widths: schema.mediaAssets.widths })
+    .from(schema.mediaAssets)
+    .where(eq(schema.mediaAssets.weddingId, weddingId));
+  const [{ orders }] = await db.execute<{ orders: number }>(sql`select count(*)::int as orders from orders where wedding_id = ${weddingId}`);
+  await db.transaction(async (tx) => {
+    if (orders === 0) {
+      await tx.delete(schema.weddings).where(eq(schema.weddings.id, weddingId)); // cascades to everything
+      return;
+    }
+    for (const t of [schema.messages, schema.reports, schema.rsvps, schema.invitations, schema.guests, schema.mediaAssets] as const) {
+      await tx.delete(t).where(eq(t.weddingId, weddingId));
+    }
+    await tx
+      .update(schema.weddings)
+      .set({
+        status: "draft",
+        publishedAt: null,
+        config: weddingConfigSchema.parse({ brideName: "—", groomName: "—", date: "2000-01-01" }),
+        slug: `deleted-${weddingId.slice(0, 8)}-${slugSuffix(6)}`,
+        updatedAt: new Date(),
+      })
+      .where(eq(schema.weddings.id, weddingId));
+    await tx.delete(schema.weddingMembers).where(eq(schema.weddingMembers.weddingId, weddingId));
+  });
+  await storage().deleteMany(assets.flatMap((a) => a.widths.map((w) => `${a.storageKey}-${w}.webp`)));
 }

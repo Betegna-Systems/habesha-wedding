@@ -6,7 +6,8 @@ import { isLocale } from "@/lib/i18n";
 import { clientIp } from "@/lib/request";
 import { audit } from "@/modules/audit";
 import { currentUser } from "@/modules/identity";
-import { WeddingNotFoundError, createWedding, createWeddingSchema, setPublished, updateWedding, updateWeddingSchema } from "./service";
+import { PaymentRequiredError } from "@/modules/billing/service";
+import { WeddingNotFoundError, createWedding, createWeddingSchema, deleteWedding, setPublished, updateWedding, updateWeddingSchema } from "./service";
 
 async function actor() {
   const user = await currentUser();
@@ -63,7 +64,14 @@ export async function saveWeddingAction(weddingId: string, payload: unknown): Pr
   }
 }
 
-export async function setPublishedAction(weddingId: string, published: boolean): Promise<{ ok: boolean }> {
+export async function deleteWeddingAction(weddingId: string, locale: string) {
+  const user = await actor();
+  await deleteWedding(user, weddingId);
+  await audit({ actorId: user.id, action: "wedding.delete", targetType: "wedding", targetId: weddingId, ip: await clientIp() });
+  redirect(`/${isLocale(locale) ? locale : "en"}/dashboard`);
+}
+
+export async function setPublishedAction(weddingId: string, published: boolean): Promise<{ ok: boolean; reason?: string }> {
   try {
     const user = await actor();
     await setPublished(user, weddingId, published);
@@ -77,6 +85,7 @@ export async function setPublishedAction(weddingId: string, published: boolean):
     refresh();
     return { ok: true };
   } catch (e) {
+    if (e instanceof PaymentRequiredError) return { ok: false, reason: e.message };
     if (!(e instanceof WeddingNotFoundError)) console.error(e);
     return { ok: false };
   }

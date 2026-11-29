@@ -3,7 +3,7 @@ import sharp from "sharp";
 import { db } from "@/lib/db";
 import { storage } from "@/lib/storage";
 import { registerUser } from "@/modules/identity/service";
-import { createWedding, getWeddingForActor, setPublished, WeddingNotFoundError } from "@/modules/wedding/service";
+import { createWedding, deleteWedding, getWeddingForActor, setPublished, WeddingNotFoundError } from "@/modules/wedding/service";
 import { ConsentRequiredError, readMedia, removeCouplePhoto, setCouplePhoto } from "@/modules/media/service";
 
 const u = () => Math.random().toString(36).slice(2, 10);
@@ -47,5 +47,16 @@ describe("couple photo", () => {
     await removeCouplePhoto(owner, weddingId);
     expect((await getWeddingForActor(owner, weddingId)).config.photoId).toBe("");
     expect(await readMedia(second, 600, owner)).toBeNull();
+  });
+});
+
+describe("deleting a wedding", () => {
+  it("removes it and its files; strangers can't", async () => {
+    const { id } = await createWedding(owner, { brideName: "To", groomName: "Delete", date: "2027-02-02", templateKey: "habesha-gold" });
+    const { id: photoId } = await setCouplePhoto(owner, id, await jpeg(), null, true);
+    await expect(deleteWedding(stranger, id)).rejects.toBeInstanceOf(WeddingNotFoundError);
+    await deleteWedding(owner, id);
+    await expect(getWeddingForActor(owner, id)).rejects.toBeInstanceOf(WeddingNotFoundError);
+    expect(await storage().get(`weddings/${id}/${photoId}-600.webp`)).toBeNull();
   });
 });

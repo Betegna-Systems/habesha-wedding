@@ -2,7 +2,8 @@ import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 import { createHmac } from "node:crypto";
 import { db } from "@/lib/db";
 import { registerUser } from "@/modules/identity/service";
-import { createWedding, getWeddingForActor, setPublished, updateWedding, WeddingNotFoundError } from "@/modules/wedding/service";
+import { createWedding, deleteWedding, getWeddingForActor, setPublished, updateWedding, WeddingNotFoundError } from "@/modules/wedding/service";
+import { addGuests } from "@/modules/guest/service";
 import { ChapaProvider } from "@/modules/billing/chapa";
 import {
   BillingError,
@@ -121,9 +122,32 @@ describe("manual Telebirr", () => {
     await setPublished(owner, id, true);
   });
 
+  it("won't accept the same Telebirr transaction for two orders", async () => {
+    const a = await createOrder(owner, await newWedding(), { planCode: "essential", method: "manual" });
+    const b = await createOrder(owner, await newWedding(), { planCode: "essential", method: "manual" });
+    await submitManualReference(owner, a.id, "DUPLICATE1");
+    await expect(submitManualReference(owner, b.id, "duplicate1")).rejects.toBeInstanceOf(BillingError);
+  });
+
   it("only lets the owner order for their wedding", async () => {
     const id = await newWedding();
     await expect(createOrder(stranger, id, { planCode: "royal", method: "manual" })).rejects.toBeInstanceOf(WeddingNotFoundError);
     await expect(createOrder(owner, id, { planCode: "nope", method: "manual" })).rejects.toBeInstanceOf(BillingError);
+  });
+});
+
+describe("deleting a paid wedding", () => {
+  it("wipes personal data but keeps the payment record", async () => {
+    const id = await newWedding();
+    await addGuests(owner, id, [{ name: "Private Guest", phone: "0911223344" }]);
+    const order = await createOrder(owner, id, { planCode: "essential", method: "manual" });
+    await submitManualReference(owner, order.id, "REF123456");
+    await reviewManualPayment(admin, order.id, true);
+    await deleteWedding(owner, id);
+    await expect(getWeddingForActor(owner, id)).rejects.toBeInstanceOf(WeddingNotFoundError);
+    const [g] = await db.execute<{ n: number }>(`select count(*)::int as n from guests where wedding_id = '${id}'` as never);
+    expect(g.n).toBe(0);
+    const [o] = await db.execute<{ status: string }>(`select status from orders where id = '${order.id}'` as never);
+    expect(o.status).toBe("paid");
   });
 });

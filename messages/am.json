@@ -141,7 +141,10 @@
     "language": "የገጹ ቋንቋ",
     "slug": "የገጹ አድራሻ",
     "publishConfirm": "ሊንኩ ያለው ማንኛውም ሰው የሰርግ ገጽዎን ማየት ይችላል።",
-    "required": "ያስፈልጋል"
+    "required": "ያስፈልጋል",
+    "deleteWedding": "ይህን ሰርግ ይሰርዙ",
+    "deleteConfirm": "ይህን ሰርግ፣ የእንግዶች ዝርዝሩን፣ ምላሾችን፣ ካርዶችንና ፎቶዎችን ይሰርዙ? መልሰው ማምጣት አይቻልም።",
+    "dangerZone": "ሰርዝ"
   },
   "wedding": {
     "invite": "ተጋብዘዋል",

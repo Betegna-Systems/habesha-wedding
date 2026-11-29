@@ -121,6 +121,13 @@ export async function submitManualReference(actor: Actor, orderId: string, refer
   if (!/^[A-Z0-9]{6,32}$/.test(ref)) throw new BillingError("reference");
   const order = await orderForOwner(actor, orderId);
   if (order.provider !== "manual" || !["pending", "awaiting_verification"].includes(order.status)) throw new BillingError("state");
+  // One Telebirr transaction can only pay for one order (stops reusing a real receipt).
+  const [reused] = await db
+    .select({ id: schema.orders.id })
+    .from(schema.orders)
+    .where(and(eq(schema.orders.manualReference, ref), inArray(schema.orders.status, ["awaiting_verification", "paid"])))
+    .limit(1);
+  if (reused && reused.id !== orderId) throw new BillingError("reference");
   await db.update(schema.orders).set({ manualReference: ref, status: "awaiting_verification", updatedAt: new Date() }).where(eq(schema.orders.id, orderId));
 }
 

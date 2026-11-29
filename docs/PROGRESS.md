@@ -66,6 +66,30 @@
 - [x] Public template gallery with category filter, pricing page (live prices), draft privacy and terms pages; header/footer links
 - Tests: 60 unit/integration (Chapa success/underpayment/wrong ref/duplicate/signature, manual approval, gate, isolation), 12 e2e incl. full manual-payment + admin flow and admin 404
 
+## M5 — Hardening ✅ (code side, 29 Nov 2026)
+
+- [x] Security pass over every route handler and server action (auth / origin / public-only rules), raw HTML and SQL use
+- [x] Content-Security-Policy; `no-referrer` on personal-link pages
+- [x] Found and fixed: the same Telebirr transaction ID could be submitted for two orders
+- [x] Delete a wedding with all personal data and files (payment records kept)
+- [x] `/api/health`, daily cleanup script, backup script + restore drill guide
+- [x] CI runs lint, typecheck, migrations, unit/integration, build, e2e on two servers (payments off/on), Docker image build
+- Tests: **63** unit/integration, **12** e2e (phone + desktop)
+
+## Before launch
+
+These need people, accounts or decisions — they can't be done in code:
+
+- [ ] **Brand name and domain** (currently "Selamta", a placeholder)
+- [ ] **Native Amharic review** of all text (all Amharic was drafted by Claude)
+- [ ] **Legal**: privacy policy and terms (drafts in place), data-localisation advice under Proclamation 1321/2024 → choose hosting, ECA registration
+- [ ] **Payments**: Chapa merchant account; test-mode checkout to confirm the verify response; webhook secret; Telebirr merchant number for manual payments; refund policy
+- [ ] **Email provider** → then build email verification and password reset (not built)
+- [ ] **First real deploy** of the Docker stack (never run here: no Docker daemon in the build sandbox) + restore drill
+- [ ] **Photography/illustration** for the demo wedding and landing page
+- [ ] Lighthouse / slow-3G check on a low-end Android
+- [ ] Closed beta: 20+ real weddings
+
 Original M2 scope:
 
 4 polished bilingual templates · couple photo upload/crop via presigned URLs + worker (sharp, EXIF strip) · Open Graph images for Telegram · printable PDF + QR · guest list with personal `/i/<token>` links · Lighthouse ≥ 90 on `/w/<slug>`.

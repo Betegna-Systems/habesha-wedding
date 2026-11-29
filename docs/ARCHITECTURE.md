@@ -1,11 +1,11 @@
 # Architecture
 
-A TypeScript modular monolith: one Next.js 16 app (App Router, Cache Components) serves pages and server-side logic; PostgreSQL holds data. A worker process and S3-compatible storage join in M2.
+A TypeScript modular monolith: one Next.js 16 app (App Router, Cache Components) serves pages and server logic; PostgreSQL holds data; MinIO (S3-compatible) holds images. Images, PDFs and link previews are drawn in-process (sharp, Satori, pdf-lib), so no headless browser or worker is needed yet.
 
 ```
 Browser ──► Nginx (TLS, X-Real-IP) ──► Next.js app ──► PostgreSQL
-                                         │
-                                         └── (M2) worker, MinIO/S3
+                                         ├──► MinIO (private bucket)
+                                         └──► Chapa API (payments)
 ```
 
 ## Layers
@@ -18,7 +18,7 @@ Browser ──► Nginx (TLS, X-Real-IP) ──► Next.js app ──► Postgre
 | Data | `src/lib/db` | Drizzle schema + client. |
 | Templates | `src/templates` | Pure React components rendering a `WeddingConfig`. Same component for gallery, editor preview, public page. |
 
-Modules: `identity`, `wedding`, `rsvp`, `template` (config schema), `audit`.
+Modules: `identity`, `wedding`, `template` (config schema), `guest`, `rsvp`, `media`, `message` (cards + wishes), `og` (link previews), `print` (PDF/share image), `billing`, `admin`, `audit`. Card designs live in `src/cards` and are drawn by both the browser and Satori.
 
 ## Security model
 
@@ -29,7 +29,9 @@ Modules: `identity`, `wedding`, `rsvp`, `template` (config schema), `audit`.
 - **CSRF**: server actions are POST-only with built-in Origin checks; the single route handler (CSV export) is GET and read-only.
 - **Rate limits** (Postgres-backed): register 10/h per IP; login 20/15 min per IP and 10/15 min per account; RSVP 15/h per IP per wedding and 1000/h per wedding.
 - **Input**: every write is validated by Zod on the server; client validation is only for UX.
-- **Headers**: nosniff, DENY framing, strict referrer, HSTS, no `X-Powered-By`.
+- **Headers**: Content-Security-Policy (self only; forms may also go to Chapa), nosniff, DENY framing, strict referrer, HSTS, no `X-Powered-By`. Personal-link pages send `no-referrer` so tokens don't leak.
+- **Guest content**: everything starts pending; only approved **public** items are shown; guest photos stay private until approved; honeypot + rate limits on submissions; reports go to the couple and admins.
+- **Payments**: see [PAYMENTS.md](PAYMENTS.md) — nothing is marked paid without server-side verification; one Telebirr transaction can pay for one order only.
 - **Proxy** (`src/proxy.ts`) only redirects; it is not trusted for auth.
 - **Public pages** are `noindex`; shared by link only.
 
