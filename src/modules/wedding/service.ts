@@ -86,8 +86,8 @@ export async function listWeddingsForUser(actor: Actor) {
       templateKey: schema.weddings.templateKey,
       config: schema.weddings.config,
       startsAt: schema.weddings.startsAt,
-      responses: sql<number>`(select count(*)::int from rsvps r where r.wedding_id = ${schema.weddings.id})`,
-      attending: sql<number>`(select coalesce(sum(r.attendee_count),0)::int from rsvps r where r.wedding_id = ${schema.weddings.id} and r.status = 'attending')`,
+      responses: sql<number>`(select count(*)::int from rsvps r where r.wedding_id = "weddings"."id")`,
+      attending: sql<number>`(select coalesce(sum(r.attendee_count),0)::int from rsvps r where r.wedding_id = "weddings"."id" and r.status = 'attending')`,
     })
     .from(schema.weddings)
     .innerJoin(schema.weddingMembers, eq(schema.weddingMembers.weddingId, schema.weddings.id))

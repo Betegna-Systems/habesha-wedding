@@ -14,6 +14,8 @@ PostgreSQL 16. Schema in `src/lib/db/schema.ts`; migrations in `drizzle/` (gener
 | `guests` | People a couple invites | `household_size` = people covered by one invitation. Max 2000 per wedding. |
 | `invitations` | Personal links `/i/<token>` | 128-bit token stored **in plain text** so couples can copy links again; it only grants viewing the published page and answering as that guest. "New link" revokes the old one. `first_opened_at` is a signal, not proof of reading. |
 | `media_assets` | Uploaded images | Only processed WebP variants (600/1200 px, metadata stripped) are stored, at `<storage_key>-<width>.webp`. `consent_at` records the uploader's confirmation. Replacing or removing a photo deletes its files. |
+| `messages` | Cards and wishes from guests | `kind` card/wish; `status` pending/approved/hidden (default pending); `visibility` public/private; `photo_asset_id` (a `card_photo` media asset); `guest_id` when sent via a personal link. |
+| `reports` | Flags on wall messages | `reason`, `status` open/resolved. Hiding a message resolves its reports. Admin review comes in M4. |
 | `rate_limits` | Fixed-window counters | Key like `login-ip:<ip>`. Safe to truncate. |
 | `audit_logs` | Sensitive actions | register, wedding create/publish/unpublish. Append-only by convention. |
 
@@ -25,4 +27,4 @@ PostgreSQL 16. Schema in `src/lib/db/schema.ts`; migrations in `drizzle/` (gener
 
 ## Planned (from the plan doc)
 
-M3: `messages`, `reports`. M4: `plans`, `orders`, `payments`.
+M4: `plans`, `orders`, `payments`.

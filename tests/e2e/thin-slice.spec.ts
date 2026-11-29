@@ -203,3 +203,56 @@ test("couple photo: pick, crop, upload, show on the published page", async ({ pa
   expect(og.headers()["content-type"]).toBe("image/png");
   await ctx.close();
 });
+
+test("guest sends a card → couple approves → it appears on the wishes wall", async ({ page, browser }, info) => {
+  const id = `${info.project.name}-c-${Date.now()}`;
+  await page.goto("/en/register");
+  await page.getByLabel("Your full name").fill("Ruth Bekele");
+  await page.getByLabel("Email").fill(`cards-${id}@example.com`);
+  await page.getByLabel("Password").fill("a good long password");
+  await page.getByRole("button", { name: "Create account" }).click();
+  await page.getByLabel("Bride's name").fill("Ruth");
+  await page.getByLabel("Groom's name").fill("Henok");
+  await page.getByLabel("Wedding date (Gregorian)").fill("2027-05-01");
+  await page.getByRole("button", { name: "Continue to the editor" }).click();
+  await page.locator("[data-editor-ready]").waitFor();
+  const editorUrl = page.url();
+  await page.getByRole("button", { name: "Publish" }).first().click();
+  await page.getByRole("dialog").getByRole("button", { name: "Publish" }).click();
+  const path = new URL((await page.getByRole("link", { name: /\/w\// }).getAttribute("href"))!).pathname;
+
+  // Guest writes a card
+  const ctx = await browser.newContext();
+  const guest = await ctx.newPage();
+  await guest.goto(path);
+  await guest.getByRole("link", { name: "Send your congratulations" }).click();
+  await expect(guest.getByRole("heading", { name: "Send your congratulations" })).toBeVisible();
+  await guest.getByText("Gold", { exact: true }).click();
+  // Next keeps the previous page mounted (hidden) after navigation, so target visible fields by role.
+  await guest.getByRole("textbox", { name: "Your name" }).fill("Tigist");
+  await guest.getByRole("textbox", { name: "Your message" }).fill("May your home be full of laughter and love.");
+  await guest.getByRole("button", { name: "Send to the couple" }).click();
+  await expect(guest.getByText("Thank you, Tigist!")).toBeVisible();
+  // Not public yet
+  await guest.goto(path);
+  await expect(guest.getByText("May your home be full of laughter and love.")).toHaveCount(0);
+
+  // Couple approves it
+  await page.goto(`${editorUrl}/messages`);
+  await expect(page.getByRole("link", { name: /Waiting · 1/ })).toBeVisible();
+  const download = await page.request.get(await page.getByRole("link", { name: "Download" }).first().getAttribute("href").then((h) => h!));
+  expect(download.headers()["content-type"]).toBe("image/png");
+  await page.getByRole("button", { name: "Approve" }).click();
+  await expect(page.getByRole("link", { name: /Waiting · 0/ })).toBeVisible();
+
+  // Now on the wall, and reportable
+  await guest.reload();
+  await expect(guest.getByRole("img", { name: /Tigist: May your home/ })).toBeVisible();
+  await guest.getByRole("button", { name: "Report" }).click();
+  await guest.getByRole("button", { name: "Send report" }).click();
+  await expect(guest.getByText("Thanks. The couple will review it.")).toBeVisible();
+  await ctx.close();
+
+  await page.goto(`${editorUrl}/messages?status=approved`);
+  await expect(page.getByText("Reported 1×")).toBeVisible();
+});

@@ -5,6 +5,7 @@ import { isLocale } from "@/lib/i18n";
 import { openInvitation } from "@/modules/guest/service";
 import { getRsvpByGuest } from "@/modules/rsvp/service";
 import { WeddingView } from "@/components/wedding/wedding-view";
+import { publicWall } from "@/modules/message/service";
 import { isTemplateKey } from "@/templates/registry";
 
 // Personal links are private: no indexing, and don't leak the token through Referer.
@@ -33,6 +34,7 @@ async function Invitation({ params, searchParams }: Pick<PageProps<"/i/[token]">
       config={inv.config}
       locale={locale}
       existingRsvp={existing}
+      wall={await publicWall(inv.weddingId)}
       invite={{ token, guestName: inv.guestName, householdSize: inv.householdSize }}
     />
   );

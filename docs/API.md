@@ -41,3 +41,17 @@ Members only; 30/hour. A5 PDF, one invitation per page with a QR code: the weddi
 ### `GET /api/v1/weddings/{id}/share.png?lang=`
 
 Members only. 1080×1350 PNG of the invitation for social apps.
+
+### `POST /api/v1/public/weddings/{slug}/messages`
+
+Guests send a card or wish (no account). Same-origin; 10/hour per IP per wedding, 500/hour per wedding. `multipart/form-data`: `kind` card|wish, `senderName`, `body` (≤600), `cardTemplateKey` (elegant|habesha|floral|gold), `visibility` public|private, `locale`, `invite?`, `file?` + `consent=true`. `website` is a honeypot. Always stored as pending.
+
+### `POST /api/v1/messages/{id}/report`
+
+JSON `{reason: inappropriate|spam|personal|other}`. Only for approved public messages on published weddings. 10/hour per IP.
+
+### `GET /api/v1/messages/{id}/card.png` · `GET /api/v1/weddings/{id}/keepsake.pdf`
+
+Members only. One card as PNG; all approved cards and wishes as a PDF (max 300).
+
+Server actions: `moderateAction(id, approve|hide|favorite|unfavorite|delete)` — editor+.

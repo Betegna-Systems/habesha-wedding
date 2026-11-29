@@ -1,5 +1,6 @@
 import "server-only";
 import { cookies } from "next/headers";
+import { connection } from "next/server";
 import { redirect } from "next/navigation";
 import { getSessionUser, type SessionUser } from "./service";
 
@@ -24,7 +25,11 @@ export async function readSessionToken(): Promise<string | undefined> {
 }
 
 export async function currentUser(): Promise<SessionUser | null> {
-  return getSessionUser(await readSessionToken());
+  const token = await readSessionToken();
+  // The session check compares expiry with the current time: mark this as request-time work
+  // so Next never tries to prerender (or prefetch-render) past it.
+  await connection();
+  return getSessionUser(token);
 }
 
 /** For pages and actions that need a signed-in couple. Redirects to login otherwise. */

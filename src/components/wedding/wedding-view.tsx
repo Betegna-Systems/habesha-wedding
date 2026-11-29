@@ -9,6 +9,7 @@ import type { TemplateKey } from "@/templates/registry";
 import { LanguageSwitch } from "@/components/site/language-switch";
 import { Countdown } from "./countdown";
 import { RsvpForm, type ExistingRsvp } from "./rsvp-form";
+import { WishesWall, type WallItem } from "./wishes-wall";
 
 /** The full public wedding page: template + countdown + RSVP + language switch. */
 export function WeddingView({
@@ -19,6 +20,7 @@ export function WeddingView({
   existingRsvp,
   demo = false,
   invite,
+  wall,
 }: {
   slug: string;
   templateKey: TemplateKey;
@@ -28,6 +30,8 @@ export function WeddingView({
   demo?: boolean;
   /** Personal invitation: greets the guest and ties the RSVP to them. */
   invite?: { token: string; guestName: string; householdSize: number };
+  /** Approved public cards and wishes; undefined hides the section (demo). */
+  wall?: WallItem[];
 }) {
   const messages = getMessages(locale);
   const Template = templateComponents[templateKey];
@@ -71,11 +75,21 @@ export function WeddingView({
               />
             ),
             footer: (
+              <>
+                {wall ? (
+                  <WishesWall
+                    items={wall}
+                    couple={`${config.brideName} ${messages.wedding.and} ${config.groomName}`}
+                    messages={messages}
+                    sendHref={`/w/${slug}/send-card?lang=${locale}${invite ? `&invite=${encodeURIComponent(invite.token)}` : ""}`}
+                  />
+                ) : null}
               <p className="py-8 text-center text-sm text-[#6B6762]">
                 <Link href={`/${locale}`} className="underline-offset-4 hover:underline">
                   {messages.wedding.madeWith}
                 </Link>
               </p>
+              </>
             ),
           }}
         />

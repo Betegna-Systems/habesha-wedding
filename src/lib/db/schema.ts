@@ -16,6 +16,9 @@ export const userRole = pgEnum("user_role", ["couple", "admin"]);
 export const weddingStatus = pgEnum("wedding_status", ["draft", "published"]);
 export const memberRole = pgEnum("member_role", ["owner", "editor", "viewer"]);
 export const rsvpStatus = pgEnum("rsvp_status", ["attending", "declined", "maybe"]);
+export const messageKind = pgEnum("message_kind", ["card", "wish"]);
+export const messageVisibility = pgEnum("message_visibility", ["public", "private"]);
+export const moderationStatus = pgEnum("moderation_status", ["pending", "approved", "hidden"]);
 
 const timestamps = {
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
@@ -181,6 +184,48 @@ export const mediaAssets = pgTable(
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [index("media_assets_wedding_idx").on(t.weddingId)],
+);
+
+/**
+ * Congratulation cards and wishes from guests (one model: a wish is a card with no design).
+ * Everything starts "pending"; nothing a guest sends is public until the couple approves it.
+ */
+export const messages = pgTable(
+  "messages",
+  {
+    id: uuid("id").primaryKey(),
+    weddingId: uuid("wedding_id")
+      .notNull()
+      .references(() => weddings.id, { onDelete: "cascade" }),
+    kind: messageKind("kind").notNull(),
+    senderName: text("sender_name").notNull(),
+    body: text("body").notNull(),
+    cardTemplateKey: text("card_template_key"),
+    locale: text("locale").notNull().default("en"),
+    photoAssetId: uuid("photo_asset_id").references(() => mediaAssets.id, { onDelete: "set null" }),
+    /** Set when sent through a personal invitation link. */
+    guestId: uuid("guest_id").references(() => guests.id, { onDelete: "set null" }),
+    visibility: messageVisibility("visibility").notNull(),
+    status: moderationStatus("status").notNull().default("pending"),
+    isFavorite: integer("is_favorite").notNull().default(0),
+    ...timestamps,
+  },
+  (t) => [index("messages_wedding_status_idx").on(t.weddingId, t.status)],
+);
+
+export const reports = pgTable(
+  "reports",
+  {
+    id: uuid("id").primaryKey(),
+    weddingId: uuid("wedding_id")
+      .notNull()
+      .references(() => weddings.id, { onDelete: "cascade" }),
+    messageId: uuid("message_id").references(() => messages.id, { onDelete: "cascade" }),
+    reason: text("reason").notNull(),
+    status: text("status").notNull().default("open"), // open | resolved
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("reports_status_idx").on(t.status)],
 );
 
 /** Fixed-window counters for rate limiting, keyed by action + subject (IP, account, wedding). */

@@ -5,6 +5,7 @@ import { formatWeddingDate, localToInstant } from "@/lib/dates";
 import { getTranslator, isLocale, type Locale } from "@/lib/i18n";
 import { requireUser } from "@/modules/identity";
 import { listWeddingsForUser } from "@/modules/wedding/service";
+import { pendingCounts } from "@/modules/message/service";
 import { weddingConfigSchema } from "@/modules/template/config";
 import { LinkButton } from "@/components/ui/button";
 import { TemplatePreview } from "@/components/template-preview";
@@ -28,6 +29,7 @@ async function Weddings({ locale }: { locale: Locale }) {
   const t = getTranslator(locale);
   const user = await requireUser(locale);
   const weddings = await listWeddingsForUser(user);
+  const pending = await pendingCounts(weddings.map((w) => w.id));
 
   if (weddings.length === 0) {
     return (
@@ -84,6 +86,10 @@ async function Weddings({ locale }: { locale: Locale }) {
                   </LinkButton>
                   <LinkButton href={`/${locale}/dashboard/weddings/${w.id}/guests`} size="sm" variant="secondary">
                     {t("dashboard.guests")}
+                  </LinkButton>
+                  <LinkButton href={`/${locale}/dashboard/weddings/${w.id}/messages`} size="sm" variant="secondary">
+                    {t("inbox.tab")}
+                    {pending[w.id] ? <span className="rounded-full bg-burgundy px-1.5 text-[11px] text-white">{pending[w.id]}</span> : null}
                   </LinkButton>
                   <LinkButton href={`/${locale}/dashboard/weddings/${w.id}/rsvps`} size="sm" variant="secondary">
                     {t("dashboard.rsvps")}

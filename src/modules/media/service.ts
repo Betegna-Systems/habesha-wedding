@@ -8,6 +8,7 @@ import { storage } from "@/lib/storage";
 import { assertWeddingAccess, type Actor } from "@/modules/wedding/service";
 import { weddingConfigSchema } from "@/modules/template/config";
 import { PHOTO_WIDTHS, processPhoto, type Crop } from "./process";
+import { isCardPhotoPublic } from "@/modules/message/service";
 
 export class ConsentRequiredError extends Error {}
 
@@ -85,6 +86,7 @@ export async function readMedia(assetId: string, width: number, viewer: Actor | 
       weddingId: schema.mediaAssets.weddingId,
       storageKey: schema.mediaAssets.storageKey,
       widths: schema.mediaAssets.widths,
+      kind: schema.mediaAssets.kind,
       status: schema.weddings.status,
     })
     .from(schema.mediaAssets)
@@ -92,7 +94,9 @@ export async function readMedia(assetId: string, width: number, viewer: Actor | 
     .where(eq(schema.mediaAssets.id, assetId))
     .limit(1);
   if (!row) return null;
-  const isPublic = row.status === "published";
+  // Couple photos are public with the published page; guests' card photos only once the
+  // couple has approved that card as public.
+  const isPublic = row.kind === "card_photo" ? await isCardPhotoPublic(assetId) : row.status === "published";
   if (!isPublic) {
     if (!viewer) return null;
     try {
