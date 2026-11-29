@@ -1,0 +1,21 @@
+# API
+
+M1 uses Next.js server actions for all mutations (POST, Origin-checked) plus one HTTP route.
+
+## Server actions
+
+| Action | File | Auth | Input → result |
+| --- | --- | --- | --- |
+| `registerAction` | `modules/identity/actions.ts` | none, rate-limited | fullName, email, password → session cookie, redirect to new wedding |
+| `loginAction` | same | none, rate-limited | email, password, next? → session cookie, redirect |
+| `logoutAction` | same | session | → cookie cleared |
+| `createWeddingAction` | `modules/wedding/actions.ts` | session | brideName, groomName, date, templateKey → redirect to editor |
+| `saveWeddingAction(id, draft)` | same | editor+ | `{templateKey, defaultLocale, config}` → `{ok, savedAt}` or `{ok:false, error, issues}` |
+| `setPublishedAction(id, bool)` | same | owner | → `{ok}` |
+| `submitRsvpAction` | `modules/rsvp/actions.ts` | none, rate-limited | slug, guestName, status, attendeeCount, … → `{status:"saved", updated}`; sets edit-token cookie |
+
+## HTTP
+
+### `GET /api/v1/weddings/{id}/rsvps.csv?lang=en|am`
+
+Session cookie required; caller must be a member of the wedding. Returns `text/csv` (UTF-8 with BOM). `401` without session, `404` for unknown or inaccessible weddings. Cells starting with `= + - @` are prefixed with `'` to prevent spreadsheet formula injection.

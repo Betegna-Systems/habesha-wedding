@@ -1,0 +1,65 @@
+# Single-VPS deployment: Nginx → app → Postgres (+ MinIO for media from M2).
+# Usage: cp infra/.env.example infra/.env && docker compose -f infra/docker-compose.yml up -d --build
+name: wedding-platform
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: wedding
+      POSTGRES_USER: wedding
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in infra/.env}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U wedding -d wedding"]
+      interval: 5s
+      retries: 10
+    # Not published to the host: only reachable from the app on the internal network.
+
+  migrate:
+    build: { context: .., dockerfile: Dockerfile }
+    environment:
+      DATABASE_URL: postgres://wedding:${POSTGRES_PASSWORD}@postgres:5432/wedding
+    working_dir: /app/migrate
+    command: ["node", "--experimental-strip-types", "scripts/migrate.mts"]
+    depends_on:
+      postgres: { condition: service_healthy }
+    restart: "no"
+
+  app:
+    build: { context: .., dockerfile: Dockerfile }
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: postgres://wedding:${POSTGRES_PASSWORD}@postgres:5432/wedding
+      APP_URL: ${APP_URL:?set APP_URL in infra/.env}
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+    # Not published: Nginx is the only entry point, which is why the app trusts X-Real-IP.
+    expose: ["3000"]
+
+  minio:
+    # Object storage for photos (used from M2). Kept here so the stack matches the architecture.
+    image: minio/minio:latest
+    restart: unless-stopped
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-wedding}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:?set MINIO_ROOT_PASSWORD in infra/.env}
+    volumes:
+      - miniodata:/data
+    profiles: ["media"]
+
+  nginx:
+    image: nginx:1.27-alpine
+    restart: unless-stopped
+    ports: ["80:80", "443:443"]
+    volumes:
+      - ./nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
+      - ./certs:/etc/nginx/certs:ro
+    depends_on: [app]
+
+volumes:
+  pgdata:
+  miniodata:

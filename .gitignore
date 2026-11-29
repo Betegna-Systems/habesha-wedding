@@ -39,3 +39,13 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+!.env.example
+
+# tests
+/test-results
+/playwright-report
+
+# deployment secrets
+infra/.env
+infra/certs

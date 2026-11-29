@@ -1,0 +1,35 @@
+import "server-only";
+import { cookies } from "next/headers";
+import { redirect } from "next/navigation";
+import { getSessionUser, type SessionUser } from "./service";
+
+export const SESSION_COOKIE = "sid";
+
+export async function setSessionCookie(token: string, expiresAt: Date) {
+  (await cookies()).set(SESSION_COOKIE, token, {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === "production",
+    sameSite: "lax",
+    path: "/",
+    expires: expiresAt,
+  });
+}
+
+export async function clearSessionCookie() {
+  (await cookies()).delete(SESSION_COOKIE);
+}
+
+export async function readSessionToken(): Promise<string | undefined> {
+  return (await cookies()).get(SESSION_COOKIE)?.value;
+}
+
+export async function currentUser(): Promise<SessionUser | null> {
+  return getSessionUser(await readSessionToken());
+}
+
+/** For pages and actions that need a signed-in couple. Redirects to login otherwise. */
+export async function requireUser(locale: string): Promise<SessionUser> {
+  const user = await currentUser();
+  if (!user) redirect(`/${locale}/login`);
+  return user;
+}

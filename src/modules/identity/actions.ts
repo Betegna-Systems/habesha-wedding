@@ -1,0 +1,88 @@
+"use server";
+
+import { redirect } from "next/navigation";
+import { isLocale } from "@/lib/i18n";
+import { rateLimit } from "@/lib/rate-limit";
+import { clientIp, userAgent } from "@/lib/request";
+import { audit } from "@/modules/audit";
+import {
+  EmailTakenError,
+  createSession,
+  deleteSession,
+  loginSchema,
+  registerSchema,
+  registerUser,
+  verifyCredentials,
+} from "./service";
+import { clearSessionCookie, readSessionToken, setSessionCookie } from "./session";
+
+export type AuthState = {
+  error?: "invalidCredentials" | "emailTaken" | "rateLimited" | "generic";
+  fieldErrors?: Partial<Record<"fullName" | "email" | "password", string>>;
+  values?: { fullName?: string; email?: string };
+};
+
+const localeOf = (form: FormData) => {
+  const l = form.get("locale");
+  return isLocale(l) ? l : "en";
+};
+
+// Only allow redirects to our own dashboard paths, never to arbitrary URLs.
+const safeNext = (form: FormData, locale: string) => {
+  const next = String(form.get("next") ?? "");
+  return /^\/(en|am)\/dashboard(\/[\w\-/]*)?(\?[\w=&-]*)?$/.test(next) ? next : `/${locale}/dashboard`;
+};
+
+export async function registerAction(_: AuthState, form: FormData): Promise<AuthState> {
+  const locale = localeOf(form);
+  const ip = await clientIp();
+  const values = { fullName: String(form.get("fullName") ?? ""), email: String(form.get("email") ?? "") };
+  if (!(await rateLimit(`register:${ip}`, 10, 3600))) return { error: "rateLimited", values };
+
+  const parsed = registerSchema.safeParse({ ...values, password: form.get("password") });
+  if (!parsed.success) {
+    const f = parsed.error.flatten().fieldErrors;
+    return {
+      values,
+      fieldErrors: { fullName: f.fullName?.[0], email: f.email?.[0], password: f.password?.[0] },
+    };
+  }
+  try {
+    const user = await registerUser({ ...parsed.data });
+    const session = await createSession(user.id, { ip, userAgent: await userAgent() });
+    await setSessionCookie(session.token, session.expiresAt);
+    await audit({ actorId: user.id, action: "user.register", targetType: "user", targetId: user.id, ip });
+  } catch (e) {
+    if (e instanceof EmailTakenError) return { error: "emailTaken", values };
+    console.error(e);
+    return { error: "generic", values };
+  }
+  const template = String(form.get("template") ?? "");
+  redirect(`/${locale}/dashboard/weddings/new${template ? `?template=${encodeURIComponent(template)}` : ""}`);
+}
+
+export async function loginAction(_: AuthState, form: FormData): Promise<AuthState> {
+  const locale = localeOf(form);
+  const ip = await clientIp();
+  const values = { email: String(form.get("email") ?? "") };
+  const parsed = loginSchema.safeParse({ email: values.email, password: form.get("password") });
+  if (!parsed.success) return { error: "invalidCredentials", values };
+
+  // Limit per IP and per account, so neither a single attacker nor a spread-out one can guess freely.
+  const okIp = await rateLimit(`login-ip:${ip}`, 20, 900);
+  const okAccount = await rateLimit(`login-acct:${parsed.data.email}`, 10, 900);
+  if (!okIp || !okAccount) return { error: "rateLimited", values };
+
+  const user = await verifyCredentials(parsed.data.email, parsed.data.password);
+  if (!user) return { error: "invalidCredentials", values };
+  const session = await createSession(user.id, { ip, userAgent: await userAgent() });
+  await setSessionCookie(session.token, session.expiresAt);
+  redirect(safeNext(form, locale));
+}
+
+export async function logoutAction(form: FormData) {
+  const token = await readSessionToken();
+  if (token) await deleteSession(token);
+  await clearSessionCookie();
+  redirect(`/${localeOf(form)}`);
+}

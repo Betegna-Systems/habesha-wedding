@@ -1,0 +1,133 @@
+import {
+  pgTable,
+  uuid,
+  text,
+  timestamp,
+  jsonb,
+  integer,
+  pgEnum,
+  uniqueIndex,
+  index,
+  primaryKey,
+} from "drizzle-orm/pg-core";
+import { sql } from "drizzle-orm";
+
+export const userRole = pgEnum("user_role", ["couple", "admin"]);
+export const weddingStatus = pgEnum("wedding_status", ["draft", "published"]);
+export const memberRole = pgEnum("member_role", ["owner", "editor", "viewer"]);
+export const rsvpStatus = pgEnum("rsvp_status", ["attending", "declined", "maybe"]);
+
+const timestamps = {
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+};
+
+export const users = pgTable(
+  "users",
+  {
+    id: uuid("id").primaryKey(),
+    email: text("email").notNull(),
+    fullName: text("full_name").notNull(),
+    passwordHash: text("password_hash").notNull(),
+    locale: text("locale").notNull().default("en"),
+    role: userRole("role").notNull().default("couple"),
+    emailVerifiedAt: timestamp("email_verified_at", { withTimezone: true }),
+    ...timestamps,
+  },
+  (t) => [uniqueIndex("users_email_lower_idx").on(sql`lower(${t.email})`)],
+);
+
+export const sessions = pgTable(
+  "sessions",
+  {
+    /** SHA-256 of the opaque token stored in the cookie. The raw token is never stored. */
+    idHash: text("id_hash").primaryKey(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+    ip: text("ip"),
+    userAgent: text("user_agent"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("sessions_user_idx").on(t.userId)],
+);
+
+export const weddings = pgTable(
+  "weddings",
+  {
+    id: uuid("id").primaryKey(),
+    ownerId: uuid("owner_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    slug: text("slug").notNull(),
+    status: weddingStatus("status").notNull().default("draft"),
+    templateKey: text("template_key").notNull(),
+    /** Template field values, validated by weddingConfigSchema on every write. */
+    config: jsonb("config").notNull(),
+    defaultLocale: text("default_locale").notNull().default("en"),
+    /** Ceremony start as an instant; derived from config date/time in Africa/Addis_Ababa. */
+    startsAt: timestamp("starts_at", { withTimezone: true }),
+    publishedAt: timestamp("published_at", { withTimezone: true }),
+    paidAt: timestamp("paid_at", { withTimezone: true }),
+    ...timestamps,
+  },
+  (t) => [uniqueIndex("weddings_slug_idx").on(t.slug), index("weddings_owner_idx").on(t.ownerId)],
+);
+
+export const weddingMembers = pgTable(
+  "wedding_members",
+  {
+    weddingId: uuid("wedding_id")
+      .notNull()
+      .references(() => weddings.id, { onDelete: "cascade" }),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    role: memberRole("role").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.weddingId, t.userId] }), index("wedding_members_user_idx").on(t.userId)],
+);
+
+export const rsvps = pgTable(
+  "rsvps",
+  {
+    id: uuid("id").primaryKey(),
+    weddingId: uuid("wedding_id")
+      .notNull()
+      .references(() => weddings.id, { onDelete: "cascade" }),
+    guestName: text("guest_name").notNull(),
+    phone: text("phone"),
+    status: rsvpStatus("status").notNull(),
+    attendeeCount: integer("attendee_count").notNull(),
+    companionNames: text("companion_names"),
+    message: text("message"),
+    /** SHA-256 of the guest's edit token. Only the holder of the token can change this RSVP. */
+    editTokenHash: text("edit_token_hash").notNull(),
+    ...timestamps,
+  },
+  (t) => [index("rsvps_wedding_idx").on(t.weddingId), uniqueIndex("rsvps_edit_token_idx").on(t.editTokenHash)],
+);
+
+/** Fixed-window counters for rate limiting, keyed by action + subject (IP, account, wedding). */
+export const rateLimits = pgTable("rate_limits", {
+  key: text("key").primaryKey(),
+  windowStart: timestamp("window_start", { withTimezone: true }).notNull(),
+  count: integer("count").notNull(),
+});
+
+export const auditLogs = pgTable(
+  "audit_logs",
+  {
+    id: uuid("id").primaryKey(),
+    actorId: uuid("actor_id"),
+    action: text("action").notNull(),
+    targetType: text("target_type").notNull(),
+    targetId: text("target_id"),
+    ip: text("ip"),
+    details: jsonb("details"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("audit_logs_target_idx").on(t.targetType, t.targetId)],
+);

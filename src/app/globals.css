@@ -1,26 +1,80 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
+/* Self-hosted fonts (no Google Fonts request at runtime or build time). */
+@import "@fontsource-variable/inter/index.css";
+@import "@fontsource/playfair-display/400.css";
+@import "@fontsource/playfair-display/400-italic.css";
+@import "@fontsource/playfair-display/600.css";
+@import "@fontsource/noto-sans-ethiopic/400.css";
+@import "@fontsource/noto-sans-ethiopic/500.css";
+@import "@fontsource/noto-sans-ethiopic/600.css";
+@import "@fontsource/noto-serif-ethiopic/400.css";
+@import "@fontsource/noto-serif-ethiopic/600.css";
+
+/*
+ * Design tokens. Champagne gold (#C6A46A) is decorative only: it is ~2.2:1 on ivory,
+ * below WCAG AA for text. Use gold-ink for gold-coloured text.
+ */
+@theme {
+  --color-burgundy: #641c35;
+  --color-burgundy-hover: #4e1529;
+  --color-ivory: #faf7f2;
+  --color-beige: #ede5da;
+  --color-gold: #c6a46a;
+  --color-gold-ink: #7a5c25;
+  --color-rose: #d9b8b3;
+  --color-ink: #282522;
+  --color-muted: #6b6762;
+  --color-line: #e4ddd2;
+  --color-success: #2f6b4f;
+  --color-danger: #a1302f;
+
+  /* Latin glyphs come from the first family; Ethiopic glyphs fall through to Noto. */
+  --font-sans: "Inter Variable", "Noto Sans Ethiopic", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Playfair Display", "Noto Serif Ethiopic", Georgia, serif;
+
+  --radius-control: 0.5rem;
+  --radius-card: 1rem;
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+    text-rendering: optimizeLegibility;
+  }
+  body {
+    @apply bg-ivory font-sans text-ink antialiased;
+  }
+  /*
+   * Ethiopic needs more vertical room than Latin to stay legible. Set on the element that
+   * carries lang="am" only, so children inherit it and utilities (leading-*) still win.
+   */
+  [lang="am"] {
+    line-height: 1.75;
+  }
+  [lang="am"] :is(h1, h2, h3) {
+    line-height: 1.3;
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-burgundy);
+    outline-offset: 2px;
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/*
+ * Wide letter-spacing breaks up Ethiopic syllables; keep tracking subtle in Amharic.
+ * Unlayered on purpose so it overrides the tracking-* utilities.
+ */
+[lang="am"] [class*="tracking-["] {
+  letter-spacing: 0.04em;
 }
