@@ -24,7 +24,7 @@ class LocalStorage implements Storage {
   constructor(private root: string) {}
   private file(key: string) {
     checkKey(key);
-    return path.join(this.root, key);
+    return path.join(/* turbopackIgnore: true */ this.root, key);
   }
   async put(key: string, body: Buffer) {
     const f = this.file(key);
@@ -83,7 +83,8 @@ export function createStorage(env: Record<string, string | undefined> = process.
     });
     return new S3Storage(client, env.S3_BUCKET!);
   }
-  return new LocalStorage(path.resolve(env.STORAGE_DIR ?? "storage"));
+  // Runtime path (env), not a build-time asset: keep the bundler from tracing the whole project.
+  return new LocalStorage(path.resolve(/* turbopackIgnore: true */ env.STORAGE_DIR ?? "storage"));
 }
 
 let instance: Storage | undefined;

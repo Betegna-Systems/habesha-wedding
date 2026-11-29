@@ -105,6 +105,18 @@ const TOKEN_PATTERN = /^[A-Za-z0-9_-]{16,64}$/;
  * null for unknown, revoked, or unpublished. Records the first open (a signal only).
  */
 export async function openInvitation(token: string) {
+  const row = await findInvitation(token);
+  if (!row) return null;
+  if (!row.firstOpenedAt) {
+    await db.update(schema.invitations).set({ firstOpenedAt: new Date() }).where(eq(schema.invitations.id, row.invitationId));
+  }
+  return row;
+}
+
+/** Same lookup without recording an open: link-preview bots fetch this, not the guest. */
+export const previewInvitation = (token: string) => findInvitation(token);
+
+async function findInvitation(token: string) {
   if (!TOKEN_PATTERN.test(token)) return null;
   const [row] = await db
     .select({
@@ -125,9 +137,6 @@ export async function openInvitation(token: string) {
     .where(and(eq(schema.invitations.token, token), isNull(schema.invitations.revokedAt), eq(schema.weddings.status, "published")))
     .limit(1);
   if (!row) return null;
-  if (!row.firstOpenedAt) {
-    await db.update(schema.invitations).set({ firstOpenedAt: new Date() }).where(eq(schema.invitations.id, row.invitationId));
-  }
   return { ...row, config: weddingConfigSchema.parse(row.config) };
 }
 

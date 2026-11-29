@@ -1,0 +1,3 @@
+Fonts in this folder are from @fontsource and licensed under the SIL Open Font License 1.1:
+Playfair Display (c) The Playfair Display Project Authors; Noto Sans/Serif Ethiopic (c) Google LLC.
+Used to draw link-preview images and printable invitations on the server.

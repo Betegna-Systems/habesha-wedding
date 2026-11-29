@@ -37,7 +37,7 @@
 
 - [x] **M2.1 Guest list and personal links** (29 Nov 2026): add one guest or paste a list (Excel columns, Amharic names, Ethiopian phone formats normalised), personal `/i/<token>` link per guest, copy / Telegram / SMS / QR, new link (revokes old), remove, RSVP status and "link opened" per guest, one RSVP per guest. 13 new integration tests, e2e on phone + desktop.
 - [x] **M2.2 Couple photo** (29 Nov 2026): pick → crop 4:5 → consent → upload with progress; server validates by decoding, refuses SVG/oversized/huge-pixel images, applies EXIF rotation, crops, writes 600/1200 px WebP with metadata (incl. GPS) stripped; local or S3 storage; access-checked `/media` route; arched frame in Habesha Gold, portrait beside names in Modern Minimal. 10 new tests (image processing, both storage drivers incl. S3 against s3rver, access rules), e2e upload on phone + desktop. Uploads go through the app, not presigned (ADR 0005).
-- [ ] M2.3 Open Graph preview images for Telegram
+- [x] **M2.3 Link previews**: 1200×630 PNG for `/w/<slug>` and `/i/<token>` (greets the guest by name) with names, both calendars, time, venue and the couple photo; Latin + Ethiopic fonts; preview fetches don't count as "link opened".
 - [ ] M2.4 Printable PDF + QR, share image
 - [ ] M2.5 Two more templates (4 total), polished bilingual
 - [ ] Gate: Lighthouse mobile ≥ 90 on `/w/<slug>`; Amharic reviewed by a native writer

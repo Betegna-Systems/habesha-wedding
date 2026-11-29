@@ -184,5 +184,11 @@ test("couple photo: pick, crop, upload, show on the published page", async ({ pa
   const img = guest.getByRole("img", { name: "Liya & Natnael" });
   await expect(img).toBeVisible();
   await expect.poll(() => img.evaluate((el: HTMLImageElement) => el.complete && el.naturalWidth)).toBeGreaterThan(0);
+
+  // Link preview for Telegram/WhatsApp
+  const ogUrl = await guest.locator('meta[property="og:image"]').getAttribute("content");
+  const og = await guest.request.get(new URL(ogUrl!).pathname + new URL(ogUrl!).search);
+  expect(og.status()).toBe(200);
+  expect(og.headers()["content-type"]).toBe("image/png");
   await ctx.close();
 });

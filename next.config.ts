@@ -13,7 +13,9 @@ const nextConfig: NextConfig = {
   poweredByHeader: false,
   cacheComponents: true,
   partialPrefetching: true,
-  serverExternalPackages: ["@node-rs/argon2"],
+  serverExternalPackages: ["@node-rs/argon2", "sharp"],
+  // Fonts read from disk when drawing preview images and PDFs must ship with the standalone build.
+  outputFileTracingIncludes: { "/**/*": ["./assets/fonts/**"] },
   experimental: {
     globalNotFound: true,
   },
