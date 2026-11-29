@@ -1,6 +1,6 @@
 # Single-VPS deployment: Nginx → app → Postgres (+ MinIO for media from M2).
 # Usage: cp infra/.env.example infra/.env && docker compose -f infra/docker-compose.yml up -d --build
-name: wedding-platform
+name: habesha-wedding
 
 services:
   postgres:
