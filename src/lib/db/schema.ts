@@ -19,6 +19,7 @@ export const rsvpStatus = pgEnum("rsvp_status", ["attending", "declined", "maybe
 export const messageKind = pgEnum("message_kind", ["card", "wish"]);
 export const messageVisibility = pgEnum("message_visibility", ["public", "private"]);
 export const moderationStatus = pgEnum("moderation_status", ["pending", "approved", "hidden"]);
+export const orderStatus = pgEnum("order_status", ["pending", "awaiting_verification", "paid", "failed", "cancelled"]);
 
 const timestamps = {
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
@@ -73,6 +74,8 @@ export const weddings = pgTable(
     startsAt: timestamp("starts_at", { withTimezone: true }),
     publishedAt: timestamp("published_at", { withTimezone: true }),
     paidAt: timestamp("paid_at", { withTimezone: true }),
+    /** The plan the couple paid for (null until paid). */
+    planId: uuid("plan_id"),
     ...timestamps,
   },
   (t) => [uniqueIndex("weddings_slug_idx").on(t.slug), index("weddings_owner_idx").on(t.ownerId)],
@@ -226,6 +229,69 @@ export const reports = pgTable(
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [index("reports_status_idx").on(t.status)],
+);
+
+/** Packages couples can buy, one-time per wedding. Prices are admin-editable. */
+export type PlanFeatures = { premiumTemplates: boolean; personalLinks: boolean; cards: boolean; print: boolean };
+export const plans = pgTable("plans", {
+  id: uuid("id").primaryKey(),
+  code: text("code").notNull().unique(),
+  nameEn: text("name_en").notNull(),
+  nameAm: text("name_am").notNull(),
+  /** Money is stored in santim (1 ETB = 100 santim) to avoid floating point. */
+  priceSantim: integer("price_santim").notNull(),
+  currency: text("currency").notNull().default("ETB"),
+  features: jsonb("features").$type<PlanFeatures>().notNull(),
+  active: integer("active").notNull().default(1),
+  sort: integer("sort").notNull().default(0),
+  ...timestamps,
+});
+
+export const orders = pgTable(
+  "orders",
+  {
+    id: uuid("id").primaryKey(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "restrict" }),
+    weddingId: uuid("wedding_id")
+      .notNull()
+      .references(() => weddings.id, { onDelete: "restrict" }),
+    planId: uuid("plan_id")
+      .notNull()
+      .references(() => plans.id),
+    /** Snapshot at order time: later price changes don't affect this order. */
+    amountSantim: integer("amount_santim").notNull(),
+    currency: text("currency").notNull().default("ETB"),
+    provider: text("provider").notNull(), // chapa | manual
+    /** Our reference sent to the provider; unique and unguessable. */
+    txRef: text("tx_ref").notNull().unique(),
+    /** Manual payments: the Telebirr transaction ID the couple typed. */
+    manualReference: text("manual_reference"),
+    status: orderStatus("status").notNull().default("pending"),
+    ...timestamps,
+  },
+  (t) => [index("orders_wedding_idx").on(t.weddingId), index("orders_status_idx").on(t.status)],
+);
+
+/** Verified payment records. Written only after server-side verification. */
+export const payments = pgTable(
+  "payments",
+  {
+    id: uuid("id").primaryKey(),
+    orderId: uuid("order_id")
+      .notNull()
+      .references(() => orders.id, { onDelete: "restrict" }),
+    provider: text("provider").notNull(),
+    providerRef: text("provider_ref").notNull(),
+    amountSantim: integer("amount_santim").notNull(),
+    raw: jsonb("raw"),
+    verifiedAt: timestamp("verified_at", { withTimezone: true }).notNull(),
+    /** Admin who verified a manual payment; null for automatic verification. */
+    verifiedBy: uuid("verified_by").references(() => users.id, { onDelete: "set null" }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex("payments_provider_ref_idx").on(t.provider, t.providerRef), uniqueIndex("payments_order_idx").on(t.orderId)],
 );
 
 /** Fixed-window counters for rate limiting, keyed by action + subject (IP, account, wedding). */

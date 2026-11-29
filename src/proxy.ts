@@ -13,7 +13,7 @@ export function proxy(request: NextRequest) {
     return NextResponse.redirect(new URL(prefersAmharic ? "/am" : "/en", request.url));
   }
 
-  const dash = /^\/(en|am)\/dashboard(\/|$)/.exec(pathname);
+  const dash = /^\/(en|am)\/(dashboard|admin)(\/|$)/.exec(pathname);
   if (dash && !request.cookies.has("sid")) {
     const url = new URL(`/${dash[1]}/login`, request.url);
     url.searchParams.set("next", pathname + search);
@@ -24,5 +24,5 @@ export function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/", "/(en|am)/dashboard/:path*"],
+  matcher: ["/", "/(en|am)/dashboard/:path*", "/(en|am)/admin/:path*"],
 };

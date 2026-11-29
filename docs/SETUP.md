@@ -16,8 +16,15 @@ pnpm dev
 ```bash
 pnpm test                    # uses DATABASE_URL or wedding_test by default (see tests/setup.ts)
 pnpm build && cp -r .next/static .next/standalone/.next/static && cp -r public .next/standalone/public
-node .next/standalone/server.js &
+# Two servers: one with payments off, one with payments on (for tests/e2e/payments.spec.ts).
+# RATE_LIMIT_MULTIPLIER is for test servers only — e2e registers many accounts from one IP.
+RATE_LIMIT_MULTIPLIER=50 PORT=3000 PAYMENTS_REQUIRED=false node .next/standalone/server.js &
+RATE_LIMIT_MULTIPLIER=50 PORT=3001 APP_URL=http://localhost:3001 PAYMENTS_REQUIRED=true MANUAL_PAYMENT_TELEBIRR=0911000000 node .next/standalone/server.js &
 pnpm test:e2e                # set CHROME_PATH=/usr/bin/google-chrome to use a system Chrome
+
+## Make yourself an admin
+
+pnpm admin:grant you@example.com     # then open /en/admin
 ```
 
 Integration tests truncate tables in the test database. Never point them at real data.

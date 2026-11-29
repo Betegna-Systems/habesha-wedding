@@ -9,4 +9,4 @@ export {
   EmailTakenError,
   type SessionUser,
 } from "./service";
-export { currentUser, requireUser, setSessionCookie, clearSessionCookie, readSessionToken } from "./session";
+export { currentUser, requireUser, requireAdmin, setSessionCookie, clearSessionCookie, readSessionToken } from "./session";

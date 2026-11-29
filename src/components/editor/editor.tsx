@@ -26,12 +26,15 @@ export function Editor({
   published,
   initial,
   publicUrl,
+  publishBlocked = null,
 }: {
   weddingId: string;
   slug: string;
   published: boolean;
   initial: Draft;
   publicUrl: string;
+  /** Why publishing needs a (different) package first; null when publishing is allowed. */
+  publishBlocked?: "unpaid" | "premiumTemplate" | null;
 }) {
   const { locale, t } = useI18n();
   const [draft, setDraft] = useState<Draft>(initial);
@@ -122,6 +125,7 @@ export function Editor({
         view={view}
         setView={setView}
         flush={() => save(draft)}
+        publishBlocked={publishBlocked}
       />
       <div className="flex flex-1 flex-col lg:flex-row">
         {/* Controls */}
@@ -400,7 +404,9 @@ function Toolbar({
   view,
   setView,
   flush,
+  publishBlocked,
 }: {
+  publishBlocked: "unpaid" | "premiumTemplate" | null;
   status: SaveStatus;
   published: boolean;
   weddingId: string;
@@ -468,6 +474,10 @@ function Toolbar({
             <Button variant="ghost" size="sm" disabled={pending} onClick={() => togglePublish(false)}>
               {t("editor.unpublish")}
             </Button>
+          ) : publishBlocked ? (
+            <Link href={`/${locale}/dashboard/weddings/${weddingId}/checkout`} className={buttonClass("primary", "sm")} title={t(publishBlocked === "premiumTemplate" ? "billing.needPremium" : "billing.needPlanBody")}>
+              {t("editor.publish")}
+            </Link>
           ) : (
             <Button size="sm" disabled={pending || status === "invalid"} onClick={() => setConfirming(true)}>
               {t("editor.publish")}

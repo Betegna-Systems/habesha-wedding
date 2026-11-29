@@ -24,7 +24,7 @@ import { getRsvpByToken, listRsvps, rsvpsToCsv, submitRsvp } from "@/modules/rsv
 const unique = () => Math.random().toString(36).slice(2, 10);
 
 beforeAll(async () => {
-  await db.execute(sql`truncate users, sessions, weddings, wedding_members, guests, invitations, rsvps, messages, reports, media_assets, rate_limits, audit_logs cascade`);
+  await db.execute(sql`truncate users, sessions, weddings, wedding_members, guests, invitations, rsvps, messages, reports, media_assets, payments, orders, rate_limits, audit_logs cascade`);
 });
 afterAll(async () => {
   await db.$client.end();

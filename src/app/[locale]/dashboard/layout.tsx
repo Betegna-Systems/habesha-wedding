@@ -5,6 +5,7 @@ import { getTranslator, isLocale } from "@/lib/i18n";
 import { logoutAction } from "@/modules/identity/actions";
 import { Logo } from "@/components/site/logo";
 import { LanguageSwitch } from "@/components/site/language-switch";
+import { currentUser } from "@/modules/identity";
 
 export const metadata = { robots: { index: false } };
 
@@ -21,6 +22,12 @@ export default async function DashboardLayout({ children }: LayoutProps<"/[local
             <Link href={`/${locale}/dashboard`} className="hidden text-[15px] text-ink/80 hover:text-ink sm:block">
               {t("nav.dashboard")}
             </Link>
+            <Link href={`/${locale}/dashboard/billing`} className="hidden text-[15px] text-ink/80 hover:text-ink sm:block">
+              {t("nav.billing")}
+            </Link>
+            <Suspense fallback={null}>
+              <AdminLink locale={locale} label={t("nav.admin")} />
+            </Suspense>
           </div>
           <div className="flex items-center gap-2">
             <Suspense fallback={null}>
@@ -39,5 +46,15 @@ export default async function DashboardLayout({ children }: LayoutProps<"/[local
         {children}
       </main>
     </div>
+  );
+}
+
+async function AdminLink({ locale, label }: { locale: string; label: string }) {
+  const user = await currentUser();
+  if (user?.role !== "admin") return null;
+  return (
+    <Link href={`/${locale}/admin`} className="hidden rounded-full bg-ink px-3 py-1 text-sm text-white sm:block">
+      {label}
+    </Link>
   );
 }

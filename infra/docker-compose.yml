@@ -39,6 +39,10 @@ services:
       S3_BUCKET: media
       S3_ACCESS_KEY: ${MINIO_ROOT_USER:-wedding}
       S3_SECRET_KEY: ${MINIO_ROOT_PASSWORD}
+      PAYMENTS_REQUIRED: ${PAYMENTS_REQUIRED:-true}
+      CHAPA_SECRET_KEY: ${CHAPA_SECRET_KEY:-}
+      CHAPA_WEBHOOK_SECRET: ${CHAPA_WEBHOOK_SECRET:-}
+      MANUAL_PAYMENT_TELEBIRR: ${MANUAL_PAYMENT_TELEBIRR:-}
     depends_on:
       migrate: { condition: service_completed_successfully }
       minio-init: { condition: service_completed_successfully }

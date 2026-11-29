@@ -8,6 +8,7 @@ import { isLocale } from "@/lib/i18n";
 import { weddingConfigSchema, type WeddingConfig } from "@/modules/template/config";
 import { isTemplateKey } from "@/templates/registry";
 import { RESERVED_SLUGS, SLUG_PATTERN, baseSlug, slugSuffix } from "./slug";
+import { PaymentRequiredError, canPublish } from "@/modules/billing/service";
 
 export type Actor = { id: string; role: "couple" | "admin" };
 export type MemberRole = "owner" | "editor" | "viewer";
@@ -128,6 +129,14 @@ export async function updateWedding(actor: Actor, weddingId: string, input: unkn
 
 export async function setPublished(actor: Actor, weddingId: string, published: boolean) {
   await assertWeddingAccess(actor, weddingId, "owner");
+  if (published) {
+    const [w] = await db
+      .select({ paidAt: schema.weddings.paidAt, planId: schema.weddings.planId, templateKey: schema.weddings.templateKey })
+      .from(schema.weddings)
+      .where(eq(schema.weddings.id, weddingId));
+    const gate = await canPublish(w);
+    if (!gate.ok) throw new PaymentRequiredError(gate.reason);
+  }
   await db
     .update(schema.weddings)
     .set({ status: published ? "published" : "draft", publishedAt: published ? new Date() : null, updatedAt: new Date() })

@@ -10,7 +10,8 @@ export function SiteHeader({ locale }: { locale: Locale }) {
   const t = getTranslator(locale);
   const links = [
     { href: `/${locale}#how`, label: t("nav.howItWorks") },
-    { href: `/${locale}#templates`, label: t("nav.templates") },
+    { href: `/${locale}/templates`, label: t("nav.templates") },
+    { href: `/${locale}/pricing`, label: t("nav.pricing") },
     { href: `/${locale}/demo`, label: t("nav.demo") },
   ];
   return (

@@ -55,3 +55,13 @@ JSON `{reason: inappropriate|spam|personal|other}`. Only for approved public mes
 Members only. One card as PNG; all approved cards and wishes as a PDF (max 300).
 
 Server actions: `moderateAction(id, approve|hide|favorite|unfavorite|delete)` — editor+.
+
+### Payments
+
+- `POST /api/v1/payments/chapa/webhook` — signature checked (`x-chapa-signature` or `chapa-signature`), then the order is confirmed via Chapa's verify API. `GET` on the same path handles Chapa's callback (`?trx_ref=`). Neither marks anything paid by itself.
+- Server actions: `startCheckoutAction` (owner; creates an order, redirects to Chapa or the manual instructions), `submitManualAction` (owner), `reviewManualAction` (admin), `updatePlanAction` (admin).
+- Pages: `/{locale}/dashboard/weddings/{id}/checkout`, `…/checkout/return?tx_ref=`, `/{locale}/dashboard/billing`, `/{locale}/dashboard/billing/{orderId}` (receipt).
+
+### Admin
+
+`/{locale}/admin?tab=overview|orders|reports|users|weddings|plans|audit`. Admins only (others get 404). Every sensitive admin action is written to `audit_logs`.

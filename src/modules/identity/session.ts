@@ -1,7 +1,7 @@
 import "server-only";
 import { cookies } from "next/headers";
 import { connection } from "next/server";
-import { redirect } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { getSessionUser, type SessionUser } from "./service";
 
 export const SESSION_COOKIE = "sid";
@@ -36,5 +36,12 @@ export async function currentUser(): Promise<SessionUser | null> {
 export async function requireUser(locale: string): Promise<SessionUser> {
   const user = await currentUser();
   if (!user) redirect(`/${locale}/login`);
+  return user;
+}
+
+/** Admin pages: a non-admin gets a plain 404, so the admin area isn't advertised. */
+export async function requireAdmin(locale: string): Promise<SessionUser> {
+  const user = await requireUser(locale);
+  if (user.role !== "admin") notFound();
   return user;
 }

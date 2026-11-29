@@ -27,10 +27,12 @@
 1. **Email verification and password reset are not implemented** — no email provider chosen. Users are told verification isn't on yet. Needed before public launch.
 2. **Docker image not built locally** (no daemon in the sandbox). CI builds it; first real deploy should be watched.
 3. Unknown `/w/<slug>` returns HTTP 200 with the not-found page (streaming limitation, page is `noindex`).
-4. Privacy, terms and contact pages don't exist yet — required before M4 launch.
+4. Privacy and terms pages are **drafts** (English only) awaiting legal review; contact details missing.
 5. Undo/redo in the editor deferred (per plan).
 7. The demo wedding has no couple photo: it needs a licensed or commissioned image.
 8. Published images are cached by browsers for a year; unpublishing hides the page but copies already downloaded stay on those devices.
+9. **Chapa verify response format not yet confirmed with real sandbox keys** — see docs/PAYMENTS.md.
+10. Admin table headers are English-only.
 6. Brand name "Selamta" is a placeholder.
 
 ## M2 — Worth paying for ✅ (29 Nov 2026)
@@ -52,6 +54,17 @@
 - [x] Card designs are one component drawn by the browser (preview) and Satori (PNG/PDF), so they always match
 - [x] Fixed: subquery counts used an unqualified `id` in single-table queries (would have shown wrong report counts)
 - Tests: 54 unit/integration, 10 e2e (phone + desktop)
+
+## M4 — Paid ✅ (29 Nov 2026)
+
+- [x] `plans` (3 seeded, admin-editable), `orders` (price snapshot), `payments` (verified only)
+- [x] Chapa provider: initialize, verify, webhook signature; order paid only after verify matches amount/currency/reference; idempotent
+- [x] Manual Telebirr: couple enters transaction ID → admin approves/rejects (audited)
+- [x] Publish gate (`PAYMENTS_REQUIRED`); premium designs need Celebration/Royal; editor "Publish" leads to checkout
+- [x] Checkout, return page (auto-rechecks), payment history, printable receipts
+- [x] Admin: overview stats, payments queue, reports queue (hide/dismiss), users, weddings, package prices, audit log; `pnpm admin:grant`
+- [x] Public template gallery with category filter, pricing page (live prices), draft privacy and terms pages; header/footer links
+- Tests: 60 unit/integration (Chapa success/underpayment/wrong ref/duplicate/signature, manual approval, gate, isolation), 12 e2e incl. full manual-payment + admin flow and admin 404
 
 Original M2 scope:
 

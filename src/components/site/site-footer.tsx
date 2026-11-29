@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { cacheLife } from "next/cache";
 import { getTranslator, type Locale } from "@/lib/i18n";
 import { Logo } from "./logo";
@@ -14,8 +15,20 @@ export async function SiteFooter({ locale }: { locale: Locale }) {
           <Logo href={`/${locale}`} name={t("brand.name")} />
           <p className="text-sm text-muted">{t("footer.rights", { year })}</p>
         </div>
-        {/* Privacy, terms and contact pages are written before public launch (M4). */}
-        <p className="text-sm text-muted">{t("brand.tagline")}</p>
+        <nav aria-label="Footer" className="flex flex-wrap gap-x-6 gap-y-2 text-sm text-muted">
+          <Link href={`/${locale}/templates`} className="hover:text-ink">
+            {t("nav.templates")}
+          </Link>
+          <Link href={`/${locale}/pricing`} className="hover:text-ink">
+            {t("nav.pricing")}
+          </Link>
+          <Link href={`/${locale}/privacy`} className="hover:text-ink">
+            {t("footer.privacy")}
+          </Link>
+          <Link href={`/${locale}/terms`} className="hover:text-ink">
+            {t("footer.terms")}
+          </Link>
+        </nav>
       </div>
     </footer>
   );
