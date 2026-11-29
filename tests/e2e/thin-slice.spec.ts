@@ -123,6 +123,17 @@ test("personal invitation link → guest RSVP shows on the guest list", async ({
   const personal = new URL(new URL(tg!).searchParams.get("url")!).pathname;
   expect(personal).toMatch(/^\/i\/[A-Za-z0-9_-]{22}$/);
 
+  // Printable cards: one per guest, A5, each with its own QR
+  const { PDFDocument } = await import("pdf-lib");
+  const weddingId = editorUrl.split("/").pop();
+  const pdfRes = await page.request.get(`/api/v1/weddings/${weddingId}/print.pdf?guests=all`);
+  expect(pdfRes.status()).toBe(200);
+  const pdf = await PDFDocument.load(await pdfRes.body());
+  expect(pdf.getPageCount()).toBe(2);
+  expect(Math.round(pdf.getPage(0).getWidth())).toBe(420); // 148 mm
+  const share = await page.request.get(`/api/v1/weddings/${weddingId}/share.png`);
+  expect(share.headers()["content-type"]).toBe("image/png");
+
   // The guest opens their own link
   const ctx = await browser.newContext();
   const guest = await ctx.newPage();

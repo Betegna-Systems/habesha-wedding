@@ -33,3 +33,11 @@ Upload, replace or remove the couple photo. Session required (editor or owner); 
 ### `GET /media/{assetId}?w=600|1200`
 
 Serves a processed image. Public (cached a year, immutable) if the wedding is published; otherwise only to the wedding's members (`no-store`). Missing and private look the same (`404`).
+
+### `GET /api/v1/weddings/{id}/print.pdf?lang=&guest=<id>|guests=all`
+
+Members only; 30/hour. A5 PDF, one invitation per page with a QR code: the wedding page, one guest's personal link (`guest=`), or every guest (`guests=all`, max 200, else `413`).
+
+### `GET /api/v1/weddings/{id}/share.png?lang=`
+
+Members only. 1080×1350 PNG of the invitation for social apps.

@@ -7,18 +7,19 @@ import { formatTime, formatWeddingDate, localToInstant } from "@/lib/dates";
 import { getMessages, type Locale } from "@/lib/i18n";
 import { readMedia } from "@/modules/media/service";
 import type { WeddingConfig } from "@/modules/template/config";
+import type { Actor } from "@/modules/wedding/service";
 import { accents } from "@/templates/shared";
 
 export const OG_SIZE = { width: 1200, height: 630 };
 // Satori falls back across a font-family list glyph by glyph: Latin first, then Ethiopic.
-const DISPLAY = "DisplayLatin, DisplayEthiopic";
-const SANS = "SansLatin, SansEthiopic";
+export const DISPLAY = "DisplayLatin, DisplayEthiopic";
+export const SANS = "SansLatin, SansEthiopic";
 
 const FONT_DIR = path.join(process.cwd(), "assets", "fonts");
 let fontsPromise: Promise<Array<{ name: string; data: Buffer; weight: 400 | 600; style: "normal" }>> | undefined;
 
 /** Satori needs WOFF/TTF (not WOFF2). Latin glyphs come from Playfair/Noto Sans, Ethiopic from Noto. */
-function fonts() {
+export function fonts() {
   fontsPromise ??= Promise.all(
     [
       ["DisplayLatin", "playfair-display-latin-400-normal.woff", 400],
@@ -38,9 +39,9 @@ function fonts() {
   return fontsPromise;
 }
 
-async function photoDataUrl(photoId: string): Promise<string | null> {
+export async function photoDataUrl(photoId: string, viewer: Actor | null = null): Promise<string | null> {
   if (!photoId) return null;
-  const media = await readMedia(photoId, 600, null); // public (published) images only
+  const media = await readMedia(photoId, 600, viewer); // public images, or a member's own drafts
   if (!media) return null;
   const jpeg = await sharp(media.data).jpeg({ quality: 85 }).toBuffer();
   return `data:image/jpeg;base64,${jpeg.toString("base64")}`;
@@ -70,7 +71,7 @@ export async function renderWeddingPreview(config: WeddingConfig, locale: Locale
             </div>
           ) : null}
           <div style={{ display: "flex", flexDirection: "column", alignItems: photo ? "flex-start" : "center", maxWidth: photo ? 640 : 1000 }}>
-            <div style={{ fontSize: 26, letterSpacing: guestName ? 0 : 6, textTransform: guestName ? "none" : "uppercase", color: accent.ink }}>{eyebrow}</div>
+            <div style={{ fontSize: 26, letterSpacing: guestName || locale === "am" ? 0 : 6, textTransform: guestName ? "none" : "uppercase", color: accent.ink }}>{eyebrow}</div>
             <div style={{ display: "flex", flexDirection: "column", alignItems: photo ? "flex-start" : "center", fontFamily: DISPLAY, marginTop: 22 }}>
               <div style={{ fontSize: 92, lineHeight: 1.05 }}>{config.brideName}</div>
               <div style={{ fontSize: 46, color: accent.ink, margin: "4px 0" }}>{t.wedding.and}</div>

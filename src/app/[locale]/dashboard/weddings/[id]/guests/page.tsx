@@ -80,8 +80,17 @@ async function Guests({ locale, params }: { locale: Locale; params: PageProps<"/
           <p className="rounded-[var(--radius-card)] border border-dashed border-ink/20 bg-white px-6 py-12 text-center text-muted">{t("guests.empty")}</p>
         ) : (
           <>
-            <p className="mb-3 text-sm text-muted">{t("guests.summary", { guests: guests.length, people, opened })}</p>
-            <GuestTable guests={guests} couple={couple} />
+            <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
+              <p className="text-sm text-muted">{t("guests.summary", { guests: guests.length, people, opened })}</p>
+              {guests.length <= 200 ? (
+                <a href={`/api/v1/weddings/${id}/print.pdf?guests=all&lang=${locale}`} className="text-sm font-medium text-burgundy underline-offset-4 hover:underline">
+                  {t("print.pdfAll")}
+                </a>
+              ) : (
+                <span className="text-sm text-muted">{t("print.tooMany")}</span>
+              )}
+            </div>
+            <GuestTable guests={guests} couple={couple} weddingId={id} />
             <p className="mt-3 text-xs text-muted">{t("guests.openedNote")}</p>
           </>
         )}

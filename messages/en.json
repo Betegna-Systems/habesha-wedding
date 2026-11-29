@@ -262,5 +262,15 @@
     "consentRequired": "Please confirm you have the right to use this photo.",
     "failed": "Upload failed. Check your connection and try again.",
     "removed": "Photo removed."
+  },
+  "print": {
+    "scanTitle": "Scan to see details and reply",
+    "scanBody": "Opens our wedding page with the map, schedule and RSVP.",
+    "download": "Download",
+    "pdf": "Printable PDF (A5)",
+    "pdfAll": "Print cards for all guests (PDF)",
+    "shareImage": "Image for social apps",
+    "printOne": "Print card",
+    "tooMany": "Up to 200 cards per PDF. Print in batches."
   }
 }

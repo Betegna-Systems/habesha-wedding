@@ -16,7 +16,7 @@ export type GuestRow = {
   rsvpCount: number | null;
 };
 
-export function GuestTable({ guests, couple }: { guests: GuestRow[]; couple: string }) {
+export function GuestTable({ guests, couple, weddingId }: { guests: GuestRow[]; couple: string; weddingId: string }) {
   const { t } = useI18n();
   return (
     <div className="overflow-x-auto rounded-[var(--radius-card)] border border-line bg-white">
@@ -31,7 +31,7 @@ export function GuestTable({ guests, couple }: { guests: GuestRow[]; couple: str
         </thead>
         <tbody className="divide-y divide-line">
           {guests.map((g) => (
-            <Row key={g.id} guest={g} couple={couple} />
+            <Row key={g.id} guest={g} couple={couple} weddingId={weddingId} />
           ))}
         </tbody>
       </table>
@@ -39,8 +39,8 @@ export function GuestTable({ guests, couple }: { guests: GuestRow[]; couple: str
   );
 }
 
-function Row({ guest: g, couple }: { guest: GuestRow; couple: string }) {
-  const { t } = useI18n();
+function Row({ guest: g, couple, weddingId }: { guest: GuestRow; couple: string; weddingId: string }) {
+  const { locale, t } = useI18n();
   const [pending, start] = useTransition();
   const [copied, setCopied] = useState(false);
   const [qr, setQr] = useState<string | null>(null);
@@ -99,6 +99,9 @@ function Row({ guest: g, couple }: { guest: GuestRow; couple: string }) {
               >
                 {t("guests.qr")}
               </button>
+              <a className={action} href={`/api/v1/weddings/${weddingId}/print.pdf?guest=${g.id}&lang=${locale}`}>
+                {t("print.printOne")}
+              </a>
               <button
                 type="button"
                 className={action}
