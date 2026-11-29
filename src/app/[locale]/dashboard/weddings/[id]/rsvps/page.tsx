@@ -7,6 +7,7 @@ import { getTranslator, isLocale, type Locale } from "@/lib/i18n";
 import { requireUser } from "@/modules/identity";
 import { listRsvps } from "@/modules/rsvp/service";
 import { WeddingNotFoundError, getWeddingForActor } from "@/modules/wedding/service";
+import { WeddingTabs } from "@/components/dashboard/wedding-tabs";
 
 export const metadata = { title: "RSVPs" };
 
@@ -50,13 +51,14 @@ async function Rsvps({ locale, params }: { locale: Locale; params: PageProps<"/[
       <Link href={`/${locale}/dashboard`} className="text-sm text-muted hover:text-ink">
         ← {t("editor.back")}
       </Link>
-      <div className="mt-4 flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <h1 className="font-display text-3xl">{t("rsvpAdmin.title")}</h1>
-          <p className="mt-1 text-muted">
-            {wedding.config.brideName} &amp; {wedding.config.groomName}
-          </p>
-        </div>
+      <h1 className="mt-4 font-display text-3xl">
+        {wedding.config.brideName} &amp; {wedding.config.groomName}
+      </h1>
+      <div className="mt-6">
+        <WeddingTabs locale={locale} weddingId={id} current="rsvps" t={t} />
+      </div>
+      <div className="mt-6 flex flex-wrap items-end justify-between gap-4">
+        <h2 className="text-lg font-semibold">{t("rsvpAdmin.title")}</h2>
         {rows.length ? (
           <a href={`/api/v1/weddings/${id}/rsvps.csv?lang=${locale}`} className="inline-flex h-9 items-center rounded-[var(--radius-control)] border border-ink/15 bg-white px-3 text-sm font-medium hover:border-ink/30">
             {t("rsvpAdmin.download")}

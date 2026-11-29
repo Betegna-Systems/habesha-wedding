@@ -416,6 +416,14 @@ function Toolbar({
           <Link href={`/${locale}/dashboard`} className="text-sm text-muted hover:text-ink">
             ← {t("editor.back")}
           </Link>
+          <nav aria-label="Wedding" className="hidden items-center gap-3 text-sm sm:flex">
+            <Link href={`/${locale}/dashboard/weddings/${weddingId}/guests`} className="text-burgundy hover:underline">
+              {t("guests.tabGuests")}
+            </Link>
+            <Link href={`/${locale}/dashboard/weddings/${weddingId}/rsvps`} className="text-burgundy hover:underline">
+              {t("guests.tabRsvps")}
+            </Link>
+          </nav>
           <span
             role="status"
             aria-live="polite"

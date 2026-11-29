@@ -69,7 +69,8 @@
     "rsvps": "ምላሾች",
     "view": "ገጹን ይመልከቱ",
     "attending": "{count} ይመጣሉ",
-    "responses": "{count} ምላሾች"
+    "responses": "{count} ምላሾች",
+    "guests": "እንግዶች"
   },
   "create": {
     "title": "ሰርግዎን ያዘጋጁ",
@@ -199,5 +200,49 @@
     "generic": "የሆነ ችግር ተፈጥሯል። እባክዎ እንደገና ይሞክሩ።",
     "notFound": "ገጹ አልተገኘም።",
     "goHome": "ወደ መነሻ ገጽ ይሂዱ"
+  },
+  "guests": {
+    "title": "እንግዶች",
+    "tabEditor": "የጥሪ ካርድ",
+    "tabGuests": "እንግዶች",
+    "tabRsvps": "ምላሾች",
+    "summary": "{guests} እንግዶች · {people} ሰዎች ተጋብዘዋል · {opened} ሊንኮች ተከፍተዋል",
+    "addTitle": "እንግዳ ይጨምሩ",
+    "name": "ስም",
+    "phone": "ስልክ (አማራጭ)",
+    "household": "በዚህ ጥሪ ላይ ያሉ ሰዎች",
+    "add": "እንግዳ ይጨምሩ",
+    "pasteTitle": "ብዙ በአንድ ጊዜ ይጨምሩ",
+    "pasteHelp": "በአንድ መስመር አንድ እንግዳ፦ ስም፣ ስልክ፣ የሰዎች ብዛት። ከኤክሴል ወይም ከጉግል ሺትስ ዓምዶችን መለጠፍ ይችላሉ።",
+    "pastePlaceholder": "አበበ ከበደ, 0911 223344, 3\nሰላም ታደሰ, 0922 334455\nዮናስ በቀለ",
+    "pasteSubmit": "እንግዶችን ይጨምሩ",
+    "added": "{count} እንግዶች ተጨምረዋል።",
+    "addedSkipped": "{count} እንግዶች ተጨምረዋል፤ {skipped} መስመሮች ተዘለዋል።",
+    "invalid": "ስሙንና ስልክ ቁጥሩን ያረጋግጡ።",
+    "limit": "ይህ ሰርግ የእንግዶች ገደብ ላይ ደርሷል።",
+    "empty": "እስካሁን እንግዶች የሉም። አንድ በአንድ ይጨምሩ ወይም ዝርዝርዎን ይለጥፉ፤ እያንዳንዱ እንግዳ የራሱ የጥሪ ሊንክ ያገኛል።",
+    "colGuest": "እንግዳ",
+    "colPeople": "ሰዎች",
+    "colStatus": "ምላሽ",
+    "colLink": "የግል ሊንክ",
+    "notAnswered": "ገና አልመለሱም",
+    "opened": "ሊንኩ ተከፍቷል",
+    "notOpened": "አልተከፈተም",
+    "copy": "ሊንኩን ይቅዱ",
+    "copied": "ተቀድቷል",
+    "telegram": "ቴሌግራም",
+    "sms": "ኤስኤምኤስ",
+    "qr": "QR ኮድ",
+    "newLink": "አዲስ ሊንክ",
+    "delete": "ያስወግዱ",
+    "confirmDelete": "{name}ን እና ምላሻቸውን ያስወግዱ?",
+    "confirmNewLink": "የ{name} የድሮው ሊንክ መሥራት ያቆማል። ይቀጥሉ?",
+    "publishFirst": "የሰርግ ገጽዎ ሲታተም ሊንኮቹ ይሠራሉ።",
+    "openedNote": "\"ተከፍቷል\" ማለት ሊንኩ ተጎብኝቷል ማለት ነው እንጂ እንግዳው አንብቦታል ማለት አይደለም።",
+    "shareText": "{couple} — ተጋብዘዋል!"
+  },
+  "invite": {
+    "dear": "ውድ {name}፣",
+    "forPeople": "ይህ ጥሪ ለ{count} ሰዎች ነው።"
   }
 }

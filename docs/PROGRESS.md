@@ -31,6 +31,15 @@
 5. Undo/redo in the editor deferred (per plan).
 6. Brand name "Selamta" is a placeholder.
 
-## M2 — Worth paying for (next)
+## M2 — Worth paying for (in progress)
+
+- [x] **M2.1 Guest list and personal links** (29 Nov 2026): add one guest or paste a list (Excel columns, Amharic names, Ethiopian phone formats normalised), personal `/i/<token>` link per guest, copy / Telegram / SMS / QR, new link (revokes old), remove, RSVP status and "link opened" per guest, one RSVP per guest. 13 new integration tests, e2e on phone + desktop.
+- [ ] M2.2 Couple photo upload + crop (presigned uploads, worker with sharp, EXIF strip)
+- [ ] M2.3 Open Graph preview images for Telegram
+- [ ] M2.4 Printable PDF + QR, share image
+- [ ] M2.5 Two more templates (4 total), polished bilingual
+- [ ] Gate: Lighthouse mobile ≥ 90 on `/w/<slug>`; Amharic reviewed by a native writer
+
+Original M2 scope:
 
 4 polished bilingual templates · couple photo upload/crop via presigned URLs + worker (sharp, EXIF strip) · Open Graph images for Telegram · printable PDF + QR · guest list with personal `/i/<token>` links · Lighthouse ≥ 90 on `/w/<slug>`.

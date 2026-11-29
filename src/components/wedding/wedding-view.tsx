@@ -18,6 +18,7 @@ export function WeddingView({
   locale,
   existingRsvp,
   demo = false,
+  invite,
 }: {
   slug: string;
   templateKey: TemplateKey;
@@ -25,6 +26,8 @@ export function WeddingView({
   locale: Locale;
   existingRsvp?: ExistingRsvp | null;
   demo?: boolean;
+  /** Personal invitation: greets the guest and ties the RSVP to them. */
+  invite?: { token: string; guestName: string; householdSize: number };
 }) {
   const messages = getMessages(locale);
   const Template = templateComponents[templateKey];
@@ -36,6 +39,14 @@ export function WeddingView({
         <p role="note" className="bg-ink px-4 py-2 text-center text-sm text-white">
           {messages.wedding.demoBanner}
         </p>
+      ) : null}
+      {invite ? (
+        <div lang={locale} className="border-b border-[#C6A46A]/40 bg-[#FAF7F2] px-6 py-5 text-center">
+          <p className="font-display text-2xl text-ink">{messages.invite.dear.replace("{name}", invite.guestName)}</p>
+          {invite.householdSize > 1 ? (
+            <p className="mt-1 text-sm text-muted">{messages.invite.forPeople.replace("{count}", String(invite.householdSize))}</p>
+          ) : null}
+        </div>
       ) : null}
       <div className="relative">
         <div className="absolute right-4 top-12 z-10">
@@ -49,7 +60,16 @@ export function WeddingView({
           labels={messages.wedding}
           slots={{
             countdown: <Countdown targetIso={starts} labels={messages.wedding} />,
-            rsvp: <RsvpForm slug={slug} labels={messages.rsvp} existing={existingRsvp} demo={demo} />,
+            rsvp: (
+              <RsvpForm
+                slug={slug}
+                labels={messages.rsvp}
+                existing={existingRsvp}
+                demo={demo}
+                invite={invite?.token}
+                defaults={invite ? { guestName: invite.guestName, attendeeCount: invite.householdSize } : undefined}
+              />
+            ),
             footer: (
               <p className="py-8 text-center text-sm text-[#6B6762]">
                 <Link href={`/${locale}`} className="underline-offset-4 hover:underline">

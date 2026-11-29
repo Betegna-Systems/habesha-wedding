@@ -27,7 +27,7 @@ export class RsvpClosedError extends Error {}
  * Create an RSVP, or update the one owned by `editToken`. The token is a capability: only
  * whoever holds it (the guest's own browser) can change that answer. Returns the token.
  */
-export async function submitRsvp(weddingId: string, input: RsvpInput, editToken?: string) {
+export async function submitRsvp(weddingId: string, input: RsvpInput, editToken?: string, guestId?: string) {
   const data = rsvpInputSchema.parse(input);
   const attendeeCount = data.status === "declined" ? 0 : Math.max(1, data.attendeeCount);
   const values = {
@@ -38,6 +38,25 @@ export async function submitRsvp(weddingId: string, input: RsvpInput, editToken?
     companionNames: data.companionNames || null,
     message: data.message || null,
   };
+
+  // Answer through a personal link: exactly one RSVP per guest, whoever's phone sends it.
+  if (guestId) {
+    const token = newToken();
+    const [existing] = await db
+      .select({ id: schema.rsvps.id })
+      .from(schema.rsvps)
+      .where(and(eq(schema.rsvps.guestId, guestId), eq(schema.rsvps.weddingId, weddingId)))
+      .limit(1);
+    if (existing) {
+      await db
+        .update(schema.rsvps)
+        .set({ ...values, editTokenHash: hashToken(token), updatedAt: new Date() })
+        .where(eq(schema.rsvps.id, existing.id));
+      return { token, updated: true };
+    }
+    await db.insert(schema.rsvps).values({ id: newId(), weddingId, guestId, editTokenHash: hashToken(token), ...values });
+    return { token, updated: false };
+  }
 
   if (editToken) {
     const updated = await db
@@ -60,6 +79,15 @@ export async function getRsvpByToken(weddingId: string, editToken: string | unde
     .select()
     .from(schema.rsvps)
     .where(and(eq(schema.rsvps.editTokenHash, hashToken(editToken)), eq(schema.rsvps.weddingId, weddingId)))
+    .limit(1);
+  return r ?? null;
+}
+
+export async function getRsvpByGuest(weddingId: string, guestId: string) {
+  const [r] = await db
+    .select()
+    .from(schema.rsvps)
+    .where(and(eq(schema.rsvps.guestId, guestId), eq(schema.rsvps.weddingId, weddingId)))
     .limit(1);
   return r ?? null;
 }

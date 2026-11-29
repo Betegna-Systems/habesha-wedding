@@ -90,6 +90,47 @@ export const weddingMembers = pgTable(
   (t) => [primaryKey({ columns: [t.weddingId, t.userId] }), index("wedding_members_user_idx").on(t.userId)],
 );
 
+export const guests = pgTable(
+  "guests",
+  {
+    id: uuid("id").primaryKey(),
+    weddingId: uuid("wedding_id")
+      .notNull()
+      .references(() => weddings.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    phone: text("phone"),
+    /** How many people this invitation covers (a person or a household). */
+    householdSize: integer("household_size").notNull().default(1),
+    note: text("note"),
+    ...timestamps,
+  },
+  (t) => [index("guests_wedding_idx").on(t.weddingId)],
+);
+
+/**
+ * One personal link per guest: /i/<token>. The token is stored in plain text (not hashed)
+ * because couples need to copy the link again at any time. It only grants viewing that
+ * wedding's published page and answering as that guest; revoking issues a new token.
+ */
+export const invitations = pgTable(
+  "invitations",
+  {
+    id: uuid("id").primaryKey(),
+    weddingId: uuid("wedding_id")
+      .notNull()
+      .references(() => weddings.id, { onDelete: "cascade" }),
+    guestId: uuid("guest_id")
+      .notNull()
+      .references(() => guests.id, { onDelete: "cascade" }),
+    token: text("token").notNull(),
+    revokedAt: timestamp("revoked_at", { withTimezone: true }),
+    /** A signal that the link was opened, never proof the guest read it. */
+    firstOpenedAt: timestamp("first_opened_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex("invitations_token_idx").on(t.token), index("invitations_guest_idx").on(t.guestId)],
+);
+
 export const rsvps = pgTable(
   "rsvps",
   {
@@ -97,6 +138,8 @@ export const rsvps = pgTable(
     weddingId: uuid("wedding_id")
       .notNull()
       .references(() => weddings.id, { onDelete: "cascade" }),
+    /** Set when the answer came through a personal invitation link; one RSVP per guest. */
+    guestId: uuid("guest_id").references(() => guests.id, { onDelete: "set null" }),
     guestName: text("guest_name").notNull(),
     phone: text("phone"),
     status: rsvpStatus("status").notNull(),
@@ -107,7 +150,11 @@ export const rsvps = pgTable(
     editTokenHash: text("edit_token_hash").notNull(),
     ...timestamps,
   },
-  (t) => [index("rsvps_wedding_idx").on(t.weddingId), uniqueIndex("rsvps_edit_token_idx").on(t.editTokenHash)],
+  (t) => [
+    index("rsvps_wedding_idx").on(t.weddingId),
+    uniqueIndex("rsvps_edit_token_idx").on(t.editTokenHash),
+    uniqueIndex("rsvps_guest_idx").on(t.guestId),
+  ],
 );
 
 /** Fixed-window counters for rate limiting, keyed by action + subject (IP, account, wedding). */

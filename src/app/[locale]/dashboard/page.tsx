@@ -82,6 +82,9 @@ async function Weddings({ locale }: { locale: Locale }) {
                   <LinkButton href={`/${locale}/dashboard/weddings/${w.id}`} size="sm">
                     {t("dashboard.edit")}
                   </LinkButton>
+                  <LinkButton href={`/${locale}/dashboard/weddings/${w.id}/guests`} size="sm" variant="secondary">
+                    {t("dashboard.guests")}
+                  </LinkButton>
                   <LinkButton href={`/${locale}/dashboard/weddings/${w.id}/rsvps`} size="sm" variant="secondary">
                     {t("dashboard.rsvps")}
                   </LinkButton>

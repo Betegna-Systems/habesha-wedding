@@ -2,7 +2,7 @@
 
 PostgreSQL 16. Schema in `src/lib/db/schema.ts`; migrations in `drizzle/` (generated with `pnpm db:generate`, applied with `pnpm db:migrate`). Primary keys are UUIDv7 generated in the app.
 
-## Tables (M1)
+## Tables
 
 | Table | Purpose | Notes |
 | --- | --- | --- |
@@ -10,7 +10,9 @@ PostgreSQL 16. Schema in `src/lib/db/schema.ts`; migrations in `drizzle/` (gener
 | `sessions` | Login sessions | PK is SHA-256 of the cookie token. Cascade-deleted with the user. |
 | `weddings` | One wedding page | `slug` unique; `config` JSONB validated by `weddingConfigSchema`; `starts_at` derived from config; `status` draft/published; `paid_at` reserved for M4. |
 | `wedding_members` | Who can access a wedding | `(wedding_id, user_id)` PK; role owner/editor/viewer. The creator is `owner`. Access is checked here, never by `owner_id` alone. |
-| `rsvps` | Guest answers | `edit_token_hash` unique; `attendee_count` is 0 when declined. |
+| `rsvps` | Guest answers | `edit_token_hash` unique; `attendee_count` is 0 when declined; `guest_id` (unique, nullable) when answered through a personal link — one RSVP per guest. |
+| `guests` | People a couple invites | `household_size` = people covered by one invitation. Max 2000 per wedding. |
+| `invitations` | Personal links `/i/<token>` | 128-bit token stored **in plain text** so couples can copy links again; it only grants viewing the published page and answering as that guest. "New link" revokes the old one. `first_opened_at` is a signal, not proof of reading. |
 | `rate_limits` | Fixed-window counters | Key like `login-ip:<ip>`. Safe to truncate. |
 | `audit_logs` | Sensitive actions | register, wedding create/publish/unpublish. Append-only by convention. |
 
@@ -22,4 +24,4 @@ PostgreSQL 16. Schema in `src/lib/db/schema.ts`; migrations in `drizzle/` (gener
 
 ## Planned (from the plan doc)
 
-M2: `guests`, `invitations`, `media_assets`. M3: `messages`, `reports`. M4: `plans`, `orders`, `payments`.
+M2: `media_assets`. M3: `messages`, `reports`. M4: `plans`, `orders`, `payments`.

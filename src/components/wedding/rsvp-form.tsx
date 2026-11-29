@@ -21,7 +21,22 @@ const input =
  * Guest RSVP form. Works without JavaScript (plain form post to a server action).
  * `demo` renders the same form but never submits, for the clearly-labelled demo page.
  */
-export function RsvpForm({ slug, labels, existing, demo = false }: { slug: string; labels: RsvpLabels; existing?: ExistingRsvp | null; demo?: boolean }) {
+export function RsvpForm({
+  slug,
+  labels,
+  existing,
+  demo = false,
+  invite,
+  defaults,
+}: {
+  slug: string;
+  labels: RsvpLabels;
+  existing?: ExistingRsvp | null;
+  demo?: boolean;
+  /** Personal invitation token: the answer is recorded against that guest. */
+  invite?: string;
+  defaults?: { guestName: string; attendeeCount: number };
+}) {
   const [state, action, pending] = useActionState<RsvpState, FormData>(submitRsvpAction, { status: "idle" });
   const [status, setStatus] = useState(existing?.status ?? "attending");
   const [editing, setEditing] = useState(false);
@@ -48,6 +63,7 @@ export function RsvpForm({ slug, labels, existing, demo = false }: { slug: strin
   return (
     <form action={demo ? undefined : action} onSubmit={demo ? (e) => e.preventDefault() : () => setEditing(false)} className="space-y-5 text-left">
       <input type="hidden" name="slug" value={slug} />
+      {invite ? <input type="hidden" name="invite" value={invite} /> : null}
       {state.error === "rateLimited" || state.error === "closed" ? (
         <p role="alert" className="text-sm text-[#A1302F]">
           {state.error === "rateLimited" ? labels.rateLimited : labels.closed}
@@ -58,7 +74,7 @@ export function RsvpForm({ slug, labels, existing, demo = false }: { slug: strin
         <label htmlFor="rsvp-name" className="mb-1.5 block text-sm font-medium">
           {labels.name}
         </label>
-        <input id="rsvp-name" name="guestName" required maxLength={80} autoComplete="name" defaultValue={existing?.guestName} className={input} aria-invalid={!!fe.guestName} />
+        <input id="rsvp-name" name="guestName" required maxLength={80} autoComplete="name" defaultValue={existing?.guestName ?? defaults?.guestName} className={input} aria-invalid={!!fe.guestName} />
       </div>
 
       <fieldset>
@@ -84,7 +100,7 @@ export function RsvpForm({ slug, labels, existing, demo = false }: { slug: strin
             <label htmlFor="rsvp-count" className="mb-1.5 block text-sm font-medium">
               {labels.count}
             </label>
-            <input id="rsvp-count" name="attendeeCount" type="number" inputMode="numeric" min={1} max={20} defaultValue={existing?.attendeeCount || 1} className={`${input} w-28`} aria-invalid={!!fe.attendeeCount} />
+            <input id="rsvp-count" name="attendeeCount" type="number" inputMode="numeric" min={1} max={20} defaultValue={existing?.attendeeCount || defaults?.attendeeCount || 1} className={`${input} w-28`} aria-invalid={!!fe.attendeeCount} />
           </div>
           <div>
             <label htmlFor="rsvp-companions" className="mb-1.5 block text-sm font-medium">

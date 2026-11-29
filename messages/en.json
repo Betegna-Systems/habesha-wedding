@@ -69,7 +69,8 @@
     "rsvps": "RSVPs",
     "view": "View page",
     "attending": "{count} attending",
-    "responses": "{count} responses"
+    "responses": "{count} responses",
+    "guests": "Guests"
   },
   "create": {
     "title": "Create your wedding",
@@ -199,5 +200,49 @@
     "generic": "Something went wrong. Please try again.",
     "notFound": "Page not found.",
     "goHome": "Go to the home page"
+  },
+  "guests": {
+    "title": "Guests",
+    "tabEditor": "Invitation",
+    "tabGuests": "Guests",
+    "tabRsvps": "RSVPs",
+    "summary": "{guests} guests · {people} people invited · {opened} links opened",
+    "addTitle": "Add a guest",
+    "name": "Name",
+    "phone": "Phone (optional)",
+    "household": "People on this invitation",
+    "add": "Add guest",
+    "pasteTitle": "Add many at once",
+    "pasteHelp": "One guest per line: name, phone, number of people. You can paste columns from Excel or Google Sheets.",
+    "pastePlaceholder": "Abebe Kebede, 0911 223344, 3\nሰላም ታደሰ, 0922 334455\nYonas Bekele",
+    "pasteSubmit": "Add guests",
+    "added": "Added {count} guests.",
+    "addedSkipped": "Added {count} guests; skipped {skipped} lines.",
+    "invalid": "Check the name and phone number.",
+    "limit": "This wedding has reached the guest limit.",
+    "empty": "No guests yet. Add them one by one or paste your list, and each guest gets a personal invitation link.",
+    "colGuest": "Guest",
+    "colPeople": "People",
+    "colStatus": "RSVP",
+    "colLink": "Personal link",
+    "notAnswered": "No answer yet",
+    "opened": "Link opened",
+    "notOpened": "Not opened",
+    "copy": "Copy link",
+    "copied": "Copied",
+    "telegram": "Telegram",
+    "sms": "SMS",
+    "qr": "QR code",
+    "newLink": "New link",
+    "delete": "Remove",
+    "confirmDelete": "Remove {name} and their RSVP?",
+    "confirmNewLink": "The old link for {name} will stop working. Continue?",
+    "publishFirst": "Links work once your wedding page is published.",
+    "openedNote": "\"Opened\" means the link was visited, not that the guest read it.",
+    "shareText": "{couple} — you're invited!"
+  },
+  "invite": {
+    "dear": "Dear {name},",
+    "forPeople": "This invitation is for {count} people."
   }
 }

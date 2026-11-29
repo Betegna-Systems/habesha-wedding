@@ -12,10 +12,16 @@ M1 uses Next.js server actions for all mutations (POST, Origin-checked) plus one
 | `createWeddingAction` | `modules/wedding/actions.ts` | session | brideName, groomName, date, templateKey → redirect to editor |
 | `saveWeddingAction(id, draft)` | same | editor+ | `{templateKey, defaultLocale, config}` → `{ok, savedAt}` or `{ok:false, error, issues}` |
 | `setPublishedAction(id, bool)` | same | owner | → `{ok}` |
-| `submitRsvpAction` | `modules/rsvp/actions.ts` | none, rate-limited | slug, guestName, status, attendeeCount, … → `{status:"saved", updated}`; sets edit-token cookie |
+| `addGuestAction` / `pasteGuestsAction` | `modules/guest/actions.ts` | editor+ | name, phone, householdSize / pasted list → guests with personal links |
+| `deleteGuestAction(id)` / `regenerateInvitationAction(id)` | same | editor+ | → `{ok}` |
+| `submitRsvpAction` | `modules/rsvp/actions.ts` | none, rate-limited | slug, invite?, guestName, status, attendeeCount, … → `{status:"saved", updated}`; sets edit-token cookie |
 
 ## HTTP
 
 ### `GET /api/v1/weddings/{id}/rsvps.csv?lang=en|am`
 
 Session cookie required; caller must be a member of the wedding. Returns `text/csv` (UTF-8 with BOM). `401` without session, `404` for unknown or inaccessible weddings. Cells starting with `= + - @` are prefixed with `'` to prevent spreadsheet formula injection.
+
+### `GET /i/{token}`
+
+Personal invitation page. Shows the published wedding with the guest's name; the RSVP is recorded against that guest. Unknown, revoked or unpublished → not-found page. Sends `Referrer-Policy: no-referrer` and `noindex`.

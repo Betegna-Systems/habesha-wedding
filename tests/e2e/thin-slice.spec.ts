@@ -95,3 +95,48 @@ test("landing and demo render in both languages", async ({ page }) => {
   await expect(page.getByText("This is a demo wedding with a fictional couple.")).toBeVisible();
   await expect(page.getByRole("button", { name: "Send my answer" })).toBeDisabled();
 });
+
+test("personal invitation link → guest RSVP shows on the guest list", async ({ page, browser }, info) => {
+  const id = `${info.project.name}-g-${Date.now()}`;
+  await page.goto("/en/register");
+  await page.getByLabel("Your full name").fill("Selam Tadesse");
+  await page.getByLabel("Email").fill(`guests-${id}@example.com`);
+  await page.getByLabel("Password").fill("a good long password");
+  await page.getByRole("button", { name: "Create account" }).click();
+  await page.getByLabel("Bride's name").fill("Selam");
+  await page.getByLabel("Groom's name").fill("Yonas");
+  await page.getByLabel("Wedding date (Gregorian)").fill("2027-02-13");
+  await page.getByRole("button", { name: "Continue to the editor" }).click();
+  await page.locator("[data-editor-ready]").waitFor();
+  await page.getByRole("button", { name: "Publish" }).first().click();
+  await page.getByRole("dialog").getByRole("button", { name: "Publish" }).click();
+  await expect(page.getByText("Your wedding page is live")).toBeVisible();
+
+  // Paste a guest list
+  const editorUrl = page.url();
+  await page.goto(`${editorUrl}/guests`);
+  await page.getByLabel("Add many at once").fill("Abebe Kebede, 0911 223344, 3\nሰላም ታደሰ");
+  await page.getByRole("button", { name: "Add guests" }).click();
+  await expect(page.getByText("Added 2 guests.")).toBeVisible();
+  await expect(page.getByRole("cell", { name: /Abebe Kebede/ })).toBeVisible();
+  const tg = await page.getByRole("link", { name: "Telegram" }).first().getAttribute("href");
+  const personal = new URL(new URL(tg!).searchParams.get("url")!).pathname;
+  expect(personal).toMatch(/^\/i\/[A-Za-z0-9_-]{22}$/);
+
+  // The guest opens their own link
+  const ctx = await browser.newContext();
+  const guest = await ctx.newPage();
+  await guest.goto(personal);
+  await expect(guest.getByText("Dear Abebe Kebede,")).toBeVisible();
+  await expect(guest.getByText("This invitation is for 3 people.")).toBeVisible();
+  await expect(guest.getByLabel("Your name")).toHaveValue("Abebe Kebede");
+  await expect(guest.getByLabel("How many people, including you?")).toHaveValue("3");
+  await guest.getByRole("button", { name: "Send my answer" }).click();
+  await expect(guest.getByText("Thank you, Abebe Kebede!")).toBeVisible();
+  await ctx.close();
+
+  // The couple sees it against that guest
+  await page.reload();
+  await expect(page.getByText("Joyfully accept · 3")).toBeVisible();
+  await expect(page.getByText("Link opened")).toBeVisible();
+});
