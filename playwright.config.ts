@@ -1,4 +1,8 @@
+import { existsSync } from "node:fs";
 import { defineConfig, devices } from "@playwright/test";
+
+// Use the same DATABASE_URL as the dev server (.env) when the shell does not set one.
+if (existsSync(".env")) process.loadEnvFile(".env");
 
 export default defineConfig({
   testDir: "tests/e2e",

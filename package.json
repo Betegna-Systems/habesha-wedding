@@ -12,9 +12,9 @@
     "test": "vitest run",
     "test:e2e": "playwright test",
     "db:generate": "drizzle-kit generate",
-    "db:migrate": "tsx scripts/migrate.mts",
-    "admin:grant": "tsx scripts/grant-admin.mts",
-    "cleanup": "tsx scripts/cleanup.mts"
+    "db:migrate": "tsx --env-file-if-exists=.env scripts/migrate.mts",
+    "admin:grant": "tsx --env-file-if-exists=.env scripts/grant-admin.mts",
+    "cleanup": "tsx --env-file-if-exists=.env scripts/cleanup.mts"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1179.0",

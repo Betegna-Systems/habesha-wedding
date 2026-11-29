@@ -21,10 +21,43 @@ pnpm build && cp -r .next/static .next/standalone/.next/static && cp -r public .
 RATE_LIMIT_MULTIPLIER=50 PORT=3000 PAYMENTS_REQUIRED=false node .next/standalone/server.js &
 RATE_LIMIT_MULTIPLIER=50 PORT=3001 APP_URL=http://localhost:3001 PAYMENTS_REQUIRED=true MANUAL_PAYMENT_TELEBIRR=0911000000 node .next/standalone/server.js &
 pnpm test:e2e                # set CHROME_PATH=/usr/bin/google-chrome to use a system Chrome
+```
 
 ## Make yourself an admin
 
+```bash
 pnpm admin:grant you@example.com     # then open /en/admin
+```
+
+`db:migrate`, `admin:grant`, `cleanup` and `test:e2e` read `.env` when the shell has no `DATABASE_URL`.
+
+## Windows (PowerShell)
+
+Postgres via Docker Desktop:
+
+```powershell
+docker run -d --name wedding-db -p 5432:5432 -e POSTGRES_PASSWORD=postgres -v wedding-pg:/var/lib/postgresql/data postgres:16-alpine
+docker exec wedding-db createdb -U postgres wedding
+docker exec wedding-db createdb -U postgres wedding_test
+```
+
+App:
+
+```powershell
+corepack enable
+pnpm install
+Copy-Item .env.example .env
+pnpm db:migrate
+pnpm dev                                   # http://localhost:3000
+```
+
+Unit/integration tests (they wipe tables, so point them at wedding_test):
+
+```powershell
+$env:DATABASE_URL = "postgres://postgres:postgres@localhost:5432/wedding_test"
+pnpm db:migrate
+pnpm test
+Remove-Item Env:DATABASE_URL
 ```
 
 Integration tests truncate tables in the test database. Never point them at real data.
