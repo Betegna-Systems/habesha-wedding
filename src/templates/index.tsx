@@ -1,6 +1,8 @@
 import type { ComponentType } from "react";
 import { HabeshaGold } from "./habesha-gold";
 import { ModernMinimal } from "./modern-minimal";
+import { OrthodoxBlessing } from "./orthodox-blessing";
+import { RomanticFloral } from "./romantic-floral";
 import type { TemplateProps } from "./shared";
 import type { TemplateKey } from "./registry";
 import type { WeddingConfig } from "@/modules/template/config";
@@ -8,6 +10,8 @@ import type { WeddingConfig } from "@/modules/template/config";
 export const templateComponents: Record<TemplateKey, ComponentType<TemplateProps>> = {
   "habesha-gold": HabeshaGold,
   "modern-minimal": ModernMinimal,
+  "orthodox-blessing": OrthodoxBlessing,
+  "romantic-floral": RomanticFloral,
 };
 
 /** Clearly fictional couple used for demos and template previews. */

@@ -78,3 +78,9 @@
 [lang="am"] [class*="tracking-["] {
   letter-spacing: 0.04em;
 }
+
+/* Ethiopic has no italic; browsers fake one by slanting glyphs. Keep Amharic upright. */
+[lang="am"] .italic,
+[lang="am"] em {
+  font-style: normal;
+}

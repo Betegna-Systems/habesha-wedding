@@ -39,7 +39,7 @@
 - [x] **M2.2 Couple photo** (29 Nov 2026): pick → crop 4:5 → consent → upload with progress; server validates by decoding, refuses SVG/oversized/huge-pixel images, applies EXIF rotation, crops, writes 600/1200 px WebP with metadata (incl. GPS) stripped; local or S3 storage; access-checked `/media` route; arched frame in Habesha Gold, portrait beside names in Modern Minimal. 10 new tests (image processing, both storage drivers incl. S3 against s3rver, access rules), e2e upload on phone + desktop. Uploads go through the app, not presigned (ADR 0005).
 - [x] **M2.3 Link previews**: 1200×630 PNG for `/w/<slug>` and `/i/<token>` (greets the guest by name) with names, both calendars, time, venue and the couple photo; Latin + Ethiopic fonts; preview fetches don't count as "link opened".
 - [x] **M2.4 Print and share**: A5 PDF at 300 dpi with QR (general card, one guest, or all guests up to 200 per PDF, each with their personal QR) and a 1080×1350 image for social apps; drawn on the server with the same fonts, no headless browser needed.
-- [ ] M2.5 Two more templates (4 total), polished bilingual
+- [x] **M2.5 Templates**: Orthodox Blessing (burgundy header, original lattice cross) and Romantic Floral (blush, botanical line art) — 4 templates total, all bilingual, all with photo, countdown, schedule, RSVP.
 - [ ] Gate: Lighthouse mobile ≥ 90 on `/w/<slug>`; Amharic reviewed by a native writer
 
 Original M2 scope:
