@@ -390,7 +390,8 @@
     "statusCancelled": "Cancelled",
     "print": "Print",
     "unavailable": "Online payment isn't available yet. Please choose another method or contact us.",
-    "paymentsOff": "Payments are switched off on this server; publishing is free."
+    "paymentsOff": "Payments are switched off on this server; publishing is free.",
+    "choosePackage": "Choose a package"
   },
   "plans": {
     "featureTemplates": "All invitation designs",

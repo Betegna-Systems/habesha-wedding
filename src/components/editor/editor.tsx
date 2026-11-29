@@ -27,6 +27,7 @@ export function Editor({
   initial,
   publicUrl,
   publishBlocked = null,
+  billing = null,
 }: {
   weddingId: string;
   slug: string;
@@ -35,6 +36,8 @@ export function Editor({
   publicUrl: string;
   /** Why publishing needs a (different) package first; null when publishing is allowed. */
   publishBlocked?: "unpaid" | "premiumTemplate" | null;
+  /** Set when payments are required on this server; planName is the paid package, if any. */
+  billing?: { planName: string | null } | null;
 }) {
   const { locale, t } = useI18n();
   const [draft, setDraft] = useState<Draft>(initial);
@@ -126,6 +129,7 @@ export function Editor({
         setView={setView}
         flush={() => save(draft)}
         publishBlocked={publishBlocked}
+        billing={billing}
       />
       <div className="flex flex-1 flex-col lg:flex-row">
         {/* Controls */}
@@ -421,8 +425,10 @@ function Toolbar({
   setView,
   flush,
   publishBlocked,
+  billing,
 }: {
   publishBlocked: "unpaid" | "premiumTemplate" | null;
+  billing: { planName: string | null } | null;
   status: SaveStatus;
   published: boolean;
   weddingId: string;
@@ -469,6 +475,11 @@ function Toolbar({
             <a href={`/api/v1/weddings/${weddingId}/share.png?lang=${locale}`} className="text-burgundy hover:underline">
               {t("print.shareImage")}
             </a>
+            {billing ? (
+              <Link href={`/${locale}/dashboard/weddings/${weddingId}/checkout`} className="text-burgundy hover:underline">
+                {billing.planName ? `${t("billing.current")}: ${billing.planName}` : t("billing.choosePackage")}
+              </Link>
+            ) : null}
           </nav>
           <span
             role="status"
@@ -516,6 +527,17 @@ function Toolbar({
                 {t("editor.publish")}
               </Button>
             </div>
+          </div>
+        </div>
+      ) : null}
+
+      {publishBlocked ? (
+        <div className="border-t border-gold/30 bg-gold/10 px-5 py-3">
+          <div className="mx-auto flex max-w-4xl flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <p className="text-sm text-gold-ink">{t(publishBlocked === "premiumTemplate" ? "billing.needPremium" : "billing.needPlanBody")}</p>
+            <Link href={`/${locale}/dashboard/weddings/${weddingId}/checkout`} className={buttonClass("primary", "sm")}>
+              {t("billing.choosePackage")}
+            </Link>
           </div>
         </div>
       ) : null}

@@ -5,7 +5,7 @@ import { isLocale, type Locale } from "@/lib/i18n";
 import { requireUser } from "@/modules/identity";
 import { WeddingNotFoundError, getWeddingForActor } from "@/modules/wedding/service";
 import { Editor } from "@/components/editor/editor";
-import { canPublish } from "@/modules/billing/service";
+import { billingConfig, canPublish, listPlans } from "@/modules/billing/service";
 import { isTemplateKey } from "@/templates/registry";
 
 export const metadata = { title: "Editor" };
@@ -33,6 +33,11 @@ async function EditorLoader({ locale, params }: { locale: Locale; params: PagePr
   if (!isTemplateKey(wedding.templateKey)) notFound();
   const base = process.env.APP_URL ?? "http://localhost:3000";
   const gate = await canPublish(wedding);
+  let billing: { planName: string | null } | null = null;
+  if (billingConfig().required) {
+    const plan = wedding.paidAt && wedding.planId ? (await listPlans({ includeInactive: true })).find((p) => p.id === wedding.planId) : undefined;
+    billing = { planName: plan ? (locale === "am" ? plan.nameAm : plan.nameEn) : null };
+  }
   return (
     <Editor
       weddingId={wedding.id}
@@ -40,6 +45,7 @@ async function EditorLoader({ locale, params }: { locale: Locale; params: PagePr
       published={wedding.status === "published"}
       publicUrl={`${base}/w/${wedding.slug}`}
       publishBlocked={gate.ok ? null : gate.reason}
+      billing={billing}
       initial={{
         templateKey: wedding.templateKey,
         defaultLocale: isLocale(wedding.defaultLocale) ? wedding.defaultLocale : "en",

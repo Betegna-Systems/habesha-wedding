@@ -390,7 +390,8 @@
     "statusCancelled": "ተሰርዟል",
     "print": "አትም",
     "unavailable": "የመስመር ላይ ክፍያ ገና አይገኝም። እባክዎ ሌላ ዘዴ ይምረጡ ወይም ያግኙን።",
-    "paymentsOff": "በዚህ አገልጋይ ላይ ክፍያ ጠፍቷል፤ ማተም ነፃ ነው።"
+    "paymentsOff": "በዚህ አገልጋይ ላይ ክፍያ ጠፍቷል፤ ማተም ነፃ ነው።",
+    "choosePackage": "ጥቅል ይምረጡ"
   },
   "plans": {
     "featureTemplates": "ሁሉም የጥሪ ንድፎች",
