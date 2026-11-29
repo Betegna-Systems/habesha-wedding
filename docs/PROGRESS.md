@@ -3,7 +3,7 @@
 ## M1 — Thin slice: create → share → RSVP ✅ (29 Nov 2026)
 
 - [x] Scaffold: Next.js 16, TypeScript strict, Tailwind 4, Drizzle, Vitest, Playwright, ESLint
-- [x] Docker Compose (Postgres, migrate, app, Nginx, MinIO profile), Dockerfile, GitHub Actions CI
+- [x] Docker Compose (Postgres, migrate, app, Nginx, media volume; local HTTP mode), Dockerfile, GitHub Actions CI
 - [x] Design tokens, self-hosted fonts (Playfair, Inter, Noto Sans/Serif Ethiopic), primitives
 - [x] i18n en/am with type-checked key parity; Amharic typography rules
 - [x] Identity: register, login, logout, DB sessions, Argon2id, rate limits, audit log

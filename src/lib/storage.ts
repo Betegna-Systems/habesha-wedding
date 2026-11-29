@@ -6,7 +6,7 @@ import { DeleteObjectsCommand, GetObjectCommand, PutObjectCommand, S3Client } fr
 /**
  * Object storage behind one small interface.
  * - STORAGE_DRIVER=local (default in development): files under STORAGE_DIR (./storage).
- * - STORAGE_DRIVER=s3: any S3-compatible service (MinIO on the VPS, or a cloud bucket).
+ * - STORAGE_DRIVER=s3: any S3-compatible service (Cloudflare R2, AWS S3, or a self-hosted one).
  * Objects are private; the app serves them after an access check (src/app/media).
  */
 export interface Storage {
@@ -78,7 +78,7 @@ export function createStorage(env: Record<string, string | undefined> = process.
     const client = new S3Client({
       endpoint: env.S3_ENDPOINT,
       region: env.S3_REGION ?? "us-east-1",
-      forcePathStyle: true, // MinIO and most self-hosted S3 need path-style URLs
+      forcePathStyle: true, // most self-hosted S3 services need path-style URLs
       credentials: { accessKeyId: env.S3_ACCESS_KEY!, secretAccessKey: env.S3_SECRET_KEY! },
     });
     return new S3Storage(client, env.S3_BUCKET!);

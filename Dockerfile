@@ -27,6 +27,8 @@ COPY --from=build --chown=app:app /app/public ./public
 COPY --from=build --chown=app:app /app/drizzle ./migrate/drizzle
 COPY --from=build --chown=app:app /app/scripts ./migrate/scripts
 COPY --from=deps --chown=app:app /app/node_modules ./migrate/node_modules
+# Photo storage (the "media" volume mounts here and inherits this ownership).
+RUN mkdir -p /app/storage && chown app:app /app/storage
 USER app
 EXPOSE 3000
 HEALTHCHECK --interval=30s --timeout=5s --retries=3 CMD node -e "fetch('http://127.0.0.1:3000/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"

@@ -12,7 +12,7 @@ docker compose -f infra/docker-compose.yml up -d --build
 What happens: Postgres starts → `migrate` applies SQL migrations and exits → `app` starts → Nginx serves HTTPS on 443 and redirects 80.
 
 - Postgres and the app are **not** published to the host; only Nginx is. The app trusts `X-Real-IP` for rate limiting because of this — keep it that way.
-- MinIO holds photos in a private `media` bucket (created by `minio-init`). It is not published to the host. Back up the `miniodata` volume along with Postgres.
+- Photos live on the `media` volume (mounted at `/app/storage`). MinIO was dropped: it stopped publishing Docker images in late 2025. For a cloud bucket set `STORAGE_DRIVER=s3` and the `S3_*` values.
 
 ## Health and housekeeping
 
@@ -22,8 +22,12 @@ What happens: Postgres starts → `migrate` applies SQL migrations and exits →
 
 ## Backups
 
-`infra/backup/backup.sh` dumps Postgres and mirrors the MinIO bucket, keeps 14 days, and copies off-server when `BACKUP_REMOTE` is set. Run it from cron nightly. Practise a restore with [infra/backup/restore.md](../infra/backup/restore.md) before launch.
+`infra/backup/backup.sh` dumps Postgres and copies the photos, keeps 14 days, and copies off-server when `BACKUP_REMOTE` is set. Run it from cron nightly. Practise a restore with [infra/backup/restore.md](../infra/backup/restore.md) before launch.
 
-## Not verified yet
+## Try it on your laptop first
 
-The Docker image was not built in the development sandbox (no Docker daemon). The standalone server and the container's migration command were run directly and pass the full test suite. CI (`.github/workflows/ci.yml`) builds the image on every push.
+In `infra/.env` set `APP_URL=http://localhost:8080` and uncomment the "Local test" lines (`NGINX_CONF=local.conf`, `HTTP_PORT=8080`, `HTTPS_PORT=8443`). That serves plain HTTP on http://localhost:8080 with no certificates. Never use `local.conf` on a public server.
+
+## What has been verified
+
+Docker Hub is unreachable from the development sandbox, so the image itself has not been built there. Verified instead: `next build` with no `DATABASE_URL` (as inside `docker build`); the image's file layout (standalone server, `/app/migrate` migrations run with `node --experimental-strip-types`); the app running as a non-root user with local photo storage; and both Nginx configs (`nginx -t`; the full e2e suite through `local.conf`). CI (`.github/workflows/ci.yml`) builds the image on every push.

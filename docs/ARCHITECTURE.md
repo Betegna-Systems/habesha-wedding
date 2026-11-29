@@ -1,10 +1,10 @@
 # Architecture
 
-A TypeScript modular monolith: one Next.js 16 app (App Router, Cache Components) serves pages and server logic; PostgreSQL holds data; MinIO (S3-compatible) holds images. Images, PDFs and link previews are drawn in-process (sharp, Satori, pdf-lib), so no headless browser or worker is needed yet.
+A TypeScript modular monolith: one Next.js 16 app (App Router, Cache Components) serves pages and server logic; PostgreSQL holds data; images live on a Docker volume (or any S3-compatible bucket). Images, PDFs and link previews are drawn in-process (sharp, Satori, pdf-lib), so no headless browser or worker is needed yet.
 
 ```
 Browser ──► Nginx (TLS, X-Real-IP) ──► Next.js app ──► PostgreSQL
-                                         ├──► MinIO (private bucket)
+                                         ├──► media volume / S3 bucket
                                          └──► Chapa API (payments)
 ```
 
@@ -37,7 +37,7 @@ Modules: `identity`, `wedding`, `template` (config schema), `guest`, `rsvp`, `me
 
 ## Media
 
-`src/lib/storage.ts` hides where files live: `local` driver (development, tests) or `s3` (MinIO on the VPS, or any S3-compatible bucket). Buckets are private; images reach browsers only through `/media/<id>`, which checks the wedding is published or the viewer is a member.
+`src/lib/storage.ts` hides where files live: `local` driver (development, tests) or `s3` (any S3-compatible bucket). Files are private; images reach browsers only through `/media/<id>`, which checks the wedding is published or the viewer is a member.
 
 Couple photos are uploaded through the app (ADR 0005): the server decodes the file (never trusting its name or MIME type), refuses SVG and other formats, caps pixel count, applies EXIF rotation, crops to the box the couple chose, writes 600 and 1200 px WebP, and drops all metadata (phones embed GPS location). Originals are not kept.
 

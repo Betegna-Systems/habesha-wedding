@@ -1,5 +1,6 @@
-# Single-VPS deployment: Nginx → app → Postgres (+ MinIO for media from M2).
-# Usage: cp infra/.env.example infra/.env && docker compose -f infra/docker-compose.yml up -d --build
+# Single-VPS deployment: Nginx → app → Postgres. Photos live on the `media` volume.
+# Server:  cp infra/.env.example infra/.env && docker compose -f infra/docker-compose.yml up -d --build
+# Laptop:  same, with the "Local test" lines of infra/.env.example (plain HTTP on port 8080).
 name: habesha-wedding
 
 services:
@@ -19,6 +20,7 @@ services:
     # Not published to the host: only reachable from the app on the internal network.
 
   migrate:
+    image: habesha-wedding:latest
     build: { context: .., dockerfile: Dockerfile }
     environment:
       DATABASE_URL: postgres://wedding:${POSTGRES_PASSWORD}@postgres:5432/wedding
@@ -29,63 +31,40 @@ services:
     restart: "no"
 
   app:
+    image: habesha-wedding:latest
     build: { context: .., dockerfile: Dockerfile }
     restart: unless-stopped
     environment:
       DATABASE_URL: postgres://wedding:${POSTGRES_PASSWORD}@postgres:5432/wedding
       APP_URL: ${APP_URL:?set APP_URL in infra/.env}
-      STORAGE_DRIVER: s3
-      S3_ENDPOINT: http://minio:9000
-      S3_BUCKET: media
-      S3_ACCESS_KEY: ${MINIO_ROOT_USER:-wedding}
-      S3_SECRET_KEY: ${MINIO_ROOT_PASSWORD}
+      # Photos: "local" keeps them on the media volume below. For a cloud bucket
+      # (Cloudflare R2, AWS S3, …) set STORAGE_DRIVER=s3 and the S3_* values in infra/.env.
+      STORAGE_DRIVER: ${STORAGE_DRIVER:-local}
+      STORAGE_DIR: /app/storage
+      S3_ENDPOINT: ${S3_ENDPOINT:-}
+      S3_BUCKET: ${S3_BUCKET:-}
+      S3_ACCESS_KEY: ${S3_ACCESS_KEY:-}
+      S3_SECRET_KEY: ${S3_SECRET_KEY:-}
       PAYMENTS_REQUIRED: ${PAYMENTS_REQUIRED:-true}
       CHAPA_SECRET_KEY: ${CHAPA_SECRET_KEY:-}
       CHAPA_WEBHOOK_SECRET: ${CHAPA_WEBHOOK_SECRET:-}
       MANUAL_PAYMENT_TELEBIRR: ${MANUAL_PAYMENT_TELEBIRR:-}
+    volumes:
+      - media:/app/storage
     depends_on:
       migrate: { condition: service_completed_successfully }
-      minio-init: { condition: service_completed_successfully }
     # Not published: Nginx is the only entry point, which is why the app trusts X-Real-IP.
     expose: ["3000"]
-
-  minio:
-    # Private object storage for photos. Not published to the host; the app serves images.
-    image: minio/minio:latest
-    restart: unless-stopped
-    command: server /data --console-address ":9001"
-    environment:
-      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-wedding}
-      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:?set MINIO_ROOT_PASSWORD in infra/.env}
-    volumes:
-      - miniodata:/data
-    healthcheck:
-      test: ["CMD", "mc", "ready", "local"]
-      interval: 5s
-      retries: 10
-
-  minio-init:
-    # Creates the private "media" bucket once.
-    image: minio/mc:latest
-    depends_on:
-      minio: { condition: service_healthy }
-    entrypoint: ["/bin/sh", "-c"]
-    command:
-      - mc alias set local http://minio:9000 "$${MINIO_ROOT_USER}" "$${MINIO_ROOT_PASSWORD}" && mc mb --ignore-existing local/media && mc anonymous set none local/media
-    environment:
-      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-wedding}
-      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD}
-    restart: "no"
 
   nginx:
     image: nginx:1.27-alpine
     restart: unless-stopped
-    ports: ["80:80", "443:443"]
+    ports: ["${HTTP_PORT:-80}:80", "${HTTPS_PORT:-443}:443"]
     volumes:
-      - ./nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
+      - ./nginx/${NGINX_CONF:-default.conf}:/etc/nginx/conf.d/default.conf:ro
       - ./certs:/etc/nginx/certs:ro
     depends_on: [app]
 
 volumes:
   pgdata:
-  miniodata:
+  media:
