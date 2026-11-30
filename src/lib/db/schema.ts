@@ -358,6 +358,8 @@ export const vendors = pgTable(
     telegramChatId: text("telegram_chat_id"),
     /** One-time code in the t.me/<bot>?start=<code> link; cleared once linked. */
     telegramLinkCode: text("telegram_link_code"),
+    /** 1 = demo listing added by an admin to fill an empty directory; shown with a "Sample" badge, takes no quotes. */
+    isSample: integer("is_sample").notNull().default(0),
     ...timestamps,
   },
   (t) => [

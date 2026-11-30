@@ -1,0 +1,1 @@
+ALTER TABLE "vendors" ADD COLUMN "is_sample" integer DEFAULT 0 NOT NULL;

@@ -268,6 +268,7 @@ export type VendorCard = {
   cities: string[];
   priceFromSantim: number | null;
   coverId: string | null;
+  isSample: number;
 };
 
 const coverSql = sql<string | null>`(
@@ -287,10 +288,12 @@ export async function listApprovedVendors(filter: { category?: string; city?: st
       cities: schema.vendors.cities,
       priceFromSantim: schema.vendors.priceFromSantim,
       coverId: coverSql,
+      isSample: schema.vendors.isSample,
     })
     .from(schema.vendors)
     .where(and(...where))
-    .orderBy(desc(schema.vendors.approvedAt))
+    // Real vendors first; sample listings only fill the space after them.
+    .orderBy(asc(schema.vendors.isSample), desc(schema.vendors.approvedAt))
     .limit(120);
   return rows as VendorCard[];
 }
@@ -328,6 +331,7 @@ export async function getVendorProfile(slug: string, viewer: Actor | null) {
     tiktok: v.tiktok,
     website: v.website,
     status: v.status,
+    isSample: v.isSample === 1,
   };
   return { vendor: pub, photos: await photosOf(v.id), isOwner, preview: v.status !== "approved" };
 }
@@ -359,7 +363,8 @@ export async function readVendorPhoto(photoId: string, width: number, viewer: Ac
 async function approvedVendorById(vendorId: string) {
   if (!z.uuid().safeParse(vendorId).success) throw new VendorNotFoundError();
   const [v] = await db.select().from(schema.vendors).where(and(eq(schema.vendors.id, vendorId), eq(schema.vendors.status, "approved"))).limit(1);
-  if (!v) throw new VendorNotFoundError();
+  // Sample listings can't be saved, asked for quotes or booked.
+  if (!v || v.isSample) throw new VendorNotFoundError();
   return v;
 }
 
@@ -531,6 +536,7 @@ export async function weddingCredits(weddingId: string) {
         eq(schema.weddingVendors.status, "booked"),
         eq(schema.weddingVendors.showOnPage, 1),
         eq(schema.vendors.status, "approved"),
+        eq(schema.vendors.isSample, 0),
       ),
     )
     .orderBy(asc(schema.vendors.category), asc(schema.vendors.name));

@@ -458,7 +458,11 @@
     "rejectVendor": "Ask for changes",
     "suspendVendor": "Suspend",
     "reasonPrompt": "Note for the vendor (what should they change?)",
-    "statVendors": "Vendors waiting"
+    "statVendors": "Vendors waiting",
+    "addSamples": "Add sample vendors",
+    "removeSamples": "Remove sample vendors",
+    "samplesHint": "Sample listings fill an empty directory. They're clearly badged, can't be contacted or booked, and are listed after real vendors.",
+    "samplesConfirm": "Delete all sample listings and their photos?"
   },
   "vendors": {
     "title": "Wedding vendors",
@@ -632,6 +636,8 @@
       "declined": "Vendor not available"
     },
     "unavailable": "No longer listed",
-    "creditsTitle": "Our wedding vendors"
+    "creditsTitle": "Our wedding vendors",
+    "sampleBadge": "Sample listing",
+    "sampleNote": "This is a sample listing that shows how vendor pages look. It isn't a real business, so you can't contact it or ask it for a quote."
   }
 }

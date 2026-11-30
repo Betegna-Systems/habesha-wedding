@@ -24,6 +24,7 @@ import {
   updateWeddingVendor,
   vendorProfileSchema,
 } from "./service";
+import { addSampleVendors, removeSampleVendors } from "./samples";
 
 export type VendorFormState = {
   status: "idle" | "saved" | "created" | "error";
@@ -214,6 +215,20 @@ export async function reviewVendorAction(vendorId: string, decision: "approve" |
     refresh();
     return { ok: true };
   } catch {
+    return { ok: false };
+  }
+}
+
+export async function sampleVendorsAction(op: "add" | "remove"): Promise<{ ok: boolean; count?: number }> {
+  const user = await currentUser();
+  if (user?.role !== "admin") return { ok: false };
+  try {
+    const count = op === "add" ? await addSampleVendors(user) : await removeSampleVendors(user);
+    await audit({ actorId: user.id, action: `vendor.samples.${op}`, targetType: "vendor", details: { count } });
+    refresh();
+    return { ok: true, count };
+  } catch (e) {
+    console.error(e);
     return { ok: false };
   }
 }

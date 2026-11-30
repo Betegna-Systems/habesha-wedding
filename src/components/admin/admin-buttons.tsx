@@ -3,7 +3,7 @@
 import { useTransition } from "react";
 import { reviewManualAction } from "@/modules/billing/actions";
 import { resolveReportAction } from "@/modules/admin/actions";
-import { reviewVendorAction } from "@/modules/vendor/actions";
+import { reviewVendorAction, sampleVendorsAction } from "@/modules/vendor/actions";
 
 const btn = "h-8 rounded-md px-3 text-[13px] font-medium disabled:opacity-50";
 
@@ -69,6 +69,29 @@ export function VendorReview({
       {status === "approved" ? (
         <button type="button" disabled={pending} className={`${btn} border border-danger/30 text-danger`} onClick={() => run("suspend")}>
           {labels.suspend}
+        </button>
+      ) : null}
+    </div>
+  );
+}
+
+export function SampleVendorButtons({ hasSamples, labels }: { hasSamples: boolean; labels: { add: string; remove: string; confirm: string } }) {
+  const [pending, start] = useTransition();
+  return (
+    <div className="flex flex-wrap gap-2">
+      <button type="button" disabled={pending} className={`${btn} border border-ink/15 bg-white`} onClick={() => start(async () => void (await sampleVendorsAction("add")))}>
+        {pending ? "…" : labels.add}
+      </button>
+      {hasSamples ? (
+        <button
+          type="button"
+          disabled={pending}
+          className={`${btn} border border-danger/30 text-danger`}
+          onClick={() => {
+            if (confirm(labels.confirm)) start(async () => void (await sampleVendorsAction("remove")));
+          }}
+        >
+          {labels.remove}
         </button>
       ) : null}
     </div>

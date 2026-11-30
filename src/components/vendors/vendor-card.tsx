@@ -10,11 +10,12 @@ export function VendorCard({ vendor, locale, t }: { vendor: Vendor; locale: stri
       href={`/${locale}/vendors/${vendor.slug}`}
       className="group block overflow-hidden rounded-[var(--radius-card)] border border-line bg-white transition-shadow hover:shadow-md focus-visible:outline focus-visible:outline-2 focus-visible:outline-burgundy"
     >
-      <div className="aspect-[4/3] overflow-hidden bg-ivory">
+      <div className="relative aspect-[4/3] overflow-hidden bg-ivory">
         {vendor.coverId ? (
           // eslint-disable-next-line @next/next/no-img-element -- our own /media route serves sized WebP already
           <img src={`/media/${vendor.coverId}?w=600`} alt="" loading="lazy" className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]" />
         ) : null}
+        {vendor.isSample ? <span className="absolute left-3 top-3 rounded-full bg-white/90 px-2.5 py-1 text-xs font-medium text-ink shadow-sm">{t("vendors.sampleBadge")}</span> : null}
       </div>
       <div className="space-y-1 p-4">
         <p className="text-[13px] font-medium uppercase tracking-wide text-gold-ink">{t(`vendors.cat.${vendor.category}`)}</p>

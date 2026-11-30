@@ -26,6 +26,10 @@ Wedding businesses (decor houses, photographers, wedding cars, DJs, …) list th
 - Listing is free during launch: there is no vendor billing yet. The plans/orders tables can be extended for vendor subscriptions in Phase B.
 - One business per user account.
 
+## Sample listings
+
+Admin → Vendors → **Add sample vendors** adds 16 approved demo listings across all categories, so the directory isn't empty before real vendors join. They're named "Sample …", carry a **Sample listing** badge, use generated artwork instead of photos, show no contact details, can't be saved, quoted or credited, and are always listed after real vendors. **Remove sample vendors** deletes them, their placeholder accounts and their images. Remove them before launch.
+
 ## Telegram alerts (optional)
 
 Without these settings everything works; vendors just see requests in their dashboard.
