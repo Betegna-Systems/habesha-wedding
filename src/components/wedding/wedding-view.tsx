@@ -21,6 +21,7 @@ export function WeddingView({
   demo = false,
   invite,
   wall,
+  credits,
 }: {
   slug: string;
   templateKey: TemplateKey;
@@ -32,6 +33,8 @@ export function WeddingView({
   invite?: { token: string; guestName: string; householdSize: number };
   /** Approved public cards and wishes; undefined hides the section (demo). */
   wall?: WallItem[];
+  /** Booked vendors the couple chose to credit. */
+  credits?: Array<{ slug: string; name: string; category: string }>;
 }) {
   const messages = getMessages(locale);
   const Template = templateComponents[templateKey];
@@ -84,6 +87,24 @@ export function WeddingView({
                     sendHref={`/w/${slug}/send-card?lang=${locale}${invite ? `&invite=${encodeURIComponent(invite.token)}` : ""}`}
                   />
                 ) : null}
+              {credits?.length ? (
+                <section lang={locale} aria-labelledby="credits-title" className="mx-auto max-w-xl px-6 pt-10 text-center">
+                  <h2 id="credits-title" className="text-[13px] font-medium uppercase tracking-[0.18em] text-[#8A6A2E]">
+                    {messages.vendors.creditsTitle}
+                  </h2>
+                  <ul className="mt-4 space-y-1.5 text-[15px] text-[#3B3835]">
+                    {credits.map((c) => (
+                      <li key={c.slug}>
+                        <span className="text-[#6B6762]">{messages.vendors.cat[c.category as keyof typeof messages.vendors.cat] ?? c.category}</span>
+                        {" · "}
+                        <Link href={`/${locale}/vendors/${c.slug}`} className="font-medium underline-offset-4 hover:underline">
+                          {c.name}
+                        </Link>
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+              ) : null}
               <p className="py-8 text-center text-sm text-[#6B6762]">
                 <Link href={`/${locale}`} className="underline-offset-4 hover:underline">
                   {messages.wedding.madeWith}

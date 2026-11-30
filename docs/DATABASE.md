@@ -19,6 +19,10 @@ PostgreSQL 16. Schema in `src/lib/db/schema.ts`; migrations in `drizzle/` (gener
 | `plans` | Packages | `code` unique, `price_santim`, `features` JSONB (premiumTemplates, personalLinks, cards, print), `active`. Seeded by migration 0005. |
 | `orders` | A couple's purchase | Price snapshot, `provider` chapa/manual, `tx_ref` unique, `manual_reference`, `status` pending/awaiting_verification/paid/failed/cancelled. |
 | `payments` | Verified payments only | One per order (unique), unique `(provider, provider_ref)`, `verified_by` for manual approvals, raw provider response. |
+| `vendors` | Wedding businesses | One per user (`owner_id` unique). `slug` unique; `category` and `cities` validated in code (`src/modules/vendor/catalog.ts`); `status` draft/pending/approved/rejected/suspended; `license_number`/`tin` admin-only; `telegram_chat_id` + one-time `telegram_link_code`. |
+| `vendor_photos` | Portfolio images | Same processing as `media_assets`; lowest `sort` is the cover. Served through `/media/<id>`: public once the vendor is approved. |
+| `wedding_vendors` | A couple's shortlist | `(wedding_id, vendor_id)` PK; `status` shortlisted/booked; `show_on_page` controls the credit on the wedding page. |
+| `quote_requests` | Couple → vendor | Unique `(vendor_id, wedding_id)`. Date is copied from the wedding at request time; `status` new/replied/booked/declined (set by the vendor). Deleted with the wedding. |
 | `rate_limits` | Fixed-window counters | Key like `login-ip:<ip>`. Safe to truncate. |
 | `audit_logs` | Sensitive actions | register, wedding create/publish/unpublish. Append-only by convention. |
 

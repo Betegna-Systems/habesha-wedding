@@ -43,6 +43,13 @@
       "when": 1795945261772,
       "tag": "0005_seed_plans",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1796023659010,
+      "tag": "0006_vendors",
+      "breakpoints": true
     }
   ]
 }

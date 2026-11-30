@@ -9,6 +9,7 @@ import { getRsvpByToken } from "@/modules/rsvp/service";
 import { rsvpCookieName } from "@/modules/rsvp/cookie";
 import { WeddingView } from "@/components/wedding/wedding-view";
 import { publicWall } from "@/modules/message/service";
+import { weddingCredits } from "@/modules/vendor/service";
 import { isTemplateKey } from "@/templates/registry";
 
 export async function generateMetadata({ params }: PageProps<"/w/[slug]">): Promise<Metadata> {
@@ -53,6 +54,7 @@ async function Wedding({ params, searchParams }: Pick<PageProps<"/w/[slug]">, "p
       locale={locale}
       existingRsvp={existing}
       wall={await publicWall(wedding.id)}
+      credits={await weddingCredits(wedding.id)}
     />
   );
 }

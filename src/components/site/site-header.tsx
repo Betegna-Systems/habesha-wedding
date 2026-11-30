@@ -11,6 +11,7 @@ export function SiteHeader({ locale }: { locale: Locale }) {
   const links = [
     { href: `/${locale}#how`, label: t("nav.howItWorks") },
     { href: `/${locale}/templates`, label: t("nav.templates") },
+    { href: `/${locale}/vendors`, label: t("nav.vendors") },
     { href: `/${locale}/pricing`, label: t("nav.pricing") },
     { href: `/${locale}/demo`, label: t("nav.demo") },
   ];

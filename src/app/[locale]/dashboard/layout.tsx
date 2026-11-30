@@ -25,6 +25,9 @@ export default async function DashboardLayout({ children }: LayoutProps<"/[local
             <Link href={`/${locale}/dashboard/billing`} className="text-[15px] text-ink/80 hover:text-ink">
               {t("nav.billing")}
             </Link>
+            <Link href={`/${locale}/dashboard/business`} className="hidden text-[15px] text-ink/80 hover:text-ink sm:block">
+              {t("vendors.navBusiness")}
+            </Link>
             <Suspense fallback={null}>
               <AdminLink locale={locale} label={t("nav.admin")} />
             </Suspense>

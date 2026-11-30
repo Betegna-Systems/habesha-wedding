@@ -62,6 +62,14 @@ Server actions: `moderateAction(id, approve|hide|favorite|unfavorite|delete)` �
 - Server actions: `startCheckoutAction` (owner; creates an order, redirects to Chapa or the manual instructions), `submitManualAction` (owner), `reviewManualAction` (admin), `updatePlanAction` (admin).
 - Pages: `/{locale}/dashboard/weddings/{id}/checkout`, `…/checkout/return?tx_ref=`, `/{locale}/dashboard/billing`, `/{locale}/dashboard/billing/{orderId}` (receipt).
 
+### Vendors (see [VENDORS.md](VENDORS.md))
+
+- `POST /api/v1/vendor/photos` — multipart `file`, `consent=true`; adds a portfolio photo to the signed-in user's listing (same-origin, 60/hour, max 15).
+- `POST /api/v1/telegram/webhook` — Telegram bot updates; requires the `X-Telegram-Bot-Api-Secret-Token` header. Handles `/start <code>` only.
+- `GET /media/{id}` also serves vendor photos (public once approved; otherwise owner/admin).
+- Server actions: `saveVendorProfileAction`, `submitVendorAction`, `vendorPhotoAction(id, cover|delete)`, `disconnectTelegramAction`, `setQuoteStatusAction` (vendor owner); `shortlistAction`, `requestQuoteAction` (30/day), `updateWeddingVendorAction` (wedding editor+); `reviewVendorAction` (admin).
+- Pages: `/{locale}/vendors?category=&city=`, `/{locale}/vendors/{slug}`, `/{locale}/dashboard/business`, `…/business/requests`, `/{locale}/dashboard/weddings/{id}/vendors`.
+
 ### Admin
 
-`/{locale}/admin?tab=overview|orders|reports|users|weddings|plans|audit`. Admins only (others get 404). Every sensitive admin action is written to `audit_logs`.
+`/{locale}/admin?tab=overview|orders|vendors|reports|users|weddings|plans|audit`. Admins only (others get 404). Every sensitive admin action is written to `audit_logs`.

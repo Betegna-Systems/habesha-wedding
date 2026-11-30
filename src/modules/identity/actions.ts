@@ -27,10 +27,12 @@ const localeOf = (form: FormData) => {
   return isLocale(l) ? l : "en";
 };
 
-// Only allow redirects to our own dashboard paths, never to arbitrary URLs.
+// Only allow redirects to our own dashboard and vendor pages, never to arbitrary URLs.
+const SAFE_NEXT = /^\/(en|am)\/(dashboard(\/[\w\-/]*)?|vendors\/[a-z0-9-]{1,80})(\?[\w=&-]*)?$/;
+const isSafeNext = (next: unknown): next is string => typeof next === "string" && SAFE_NEXT.test(next);
 const safeNext = (form: FormData, locale: string) => {
-  const next = String(form.get("next") ?? "");
-  return /^\/(en|am)\/dashboard(\/[\w\-/]*)?(\?[\w=&-]*)?$/.test(next) ? next : `/${locale}/dashboard`;
+  const next = form.get("next");
+  return isSafeNext(next) ? next : `/${locale}/dashboard`;
 };
 
 export async function registerAction(_: AuthState, form: FormData): Promise<AuthState> {
@@ -57,6 +59,8 @@ export async function registerAction(_: AuthState, form: FormData): Promise<Auth
     console.error(e);
     return { error: "generic", values };
   }
+  // Vendors (and couples who started from a vendor page) go back where they came from.
+  if (isSafeNext(form.get("next"))) redirect(safeNext(form, locale));
   const template = String(form.get("template") ?? "");
   redirect(`/${locale}/dashboard/weddings/new${template ? `?template=${encodeURIComponent(template)}` : ""}`);
 }

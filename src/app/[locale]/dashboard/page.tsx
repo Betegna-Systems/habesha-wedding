@@ -10,6 +10,7 @@ import { weddingConfigSchema } from "@/modules/template/config";
 import { LinkButton } from "@/components/ui/button";
 import { TemplatePreview } from "@/components/template-preview";
 import { isTemplateKey } from "@/templates/registry";
+import { getMyVendor, listQuotesForVendor } from "@/modules/vendor/service";
 
 export const metadata = { title: "Dashboard" };
 
@@ -20,6 +21,9 @@ export default async function DashboardPage() {
     <div className="mx-auto max-w-6xl px-5 py-10 sm:py-14">
       <Suspense fallback={<div className="h-64 animate-pulse rounded-[var(--radius-card)] bg-white" />}>
         <Weddings locale={locale} />
+      </Suspense>
+      <Suspense fallback={null}>
+        <BusinessStrip locale={locale} />
       </Suspense>
     </div>
   );
@@ -106,5 +110,36 @@ async function Weddings({ locale }: { locale: Locale }) {
         })}
       </ul>
     </>
+  );
+}
+
+/** Entry point to the vendor side; also the only way to reach it from the phone header. */
+async function BusinessStrip({ locale }: { locale: Locale }) {
+  const t = getTranslator(locale);
+  const user = await requireUser(locale);
+  const mine = await getMyVendor(user);
+  const newRequests = mine ? (await listQuotesForVendor(user)).filter((q) => q.status === "new").length : 0;
+  return (
+    <aside className="mt-12 flex flex-col gap-3 rounded-[var(--radius-card)] border border-line bg-white p-5 sm:flex-row sm:items-center sm:justify-between">
+      {mine ? (
+        <p className="text-[15px]">
+          <span className="text-muted">{t("vendors.navBusiness")}:</span> <span className="font-medium">{mine.vendor.name}</span>
+          <span className="text-muted"> · {t(`vendors.status.${mine.vendor.status}`)}</span>
+          {newRequests > 0 ? (
+            <span className="ml-2 rounded-full bg-burgundy px-2 py-0.5 text-xs font-medium text-white">
+              {newRequests} {t("vendors.reqStatus.new")}
+            </span>
+          ) : null}
+        </p>
+      ) : (
+        <div>
+          <p className="font-medium">{t("vendors.vendorCta")}</p>
+          <p className="text-sm text-muted">{t("vendors.vendorCtaBody")}</p>
+        </div>
+      )}
+      <LinkButton href={`/${locale}/dashboard/business${mine && newRequests ? "/requests" : ""}`} variant="secondary" size="sm" className="shrink-0">
+        {mine ? t("vendors.navBusiness") : t("vendors.listBusiness")}
+      </LinkButton>
+    </aside>
   );
 }

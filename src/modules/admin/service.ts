@@ -18,6 +18,7 @@ export async function adminStats(a: Actor) {
     revenue: number;
     awaiting: number;
     reports: number;
+    vendorsPending: number;
   }>(sql`
     select
       (select count(*)::int from users) as users,
@@ -26,7 +27,8 @@ export async function adminStats(a: Actor) {
       (select count(*)::int from weddings where paid_at is not null) as paid,
       (select coalesce(sum(amount_santim), 0)::int from payments) as revenue,
       (select count(*)::int from orders where status = 'awaiting_verification') as awaiting,
-      (select count(*)::int from reports where status = 'open') as reports
+      (select count(*)::int from reports where status = 'open') as reports,
+      (select count(*)::int from vendors where status = 'pending') as "vendorsPending"
   `);
   return row;
 }

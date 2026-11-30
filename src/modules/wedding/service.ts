@@ -180,7 +180,7 @@ export async function deleteWedding(actor: Actor, weddingId: string) {
       await tx.delete(schema.weddings).where(eq(schema.weddings.id, weddingId)); // cascades to everything
       return;
     }
-    for (const t of [schema.messages, schema.reports, schema.rsvps, schema.invitations, schema.guests, schema.mediaAssets] as const) {
+    for (const t of [schema.messages, schema.reports, schema.rsvps, schema.invitations, schema.guests, schema.mediaAssets, schema.quoteRequests, schema.weddingVendors] as const) {
       await tx.delete(t).where(eq(t.weddingId, weddingId));
     }
     await tx

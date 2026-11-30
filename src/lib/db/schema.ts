@@ -315,3 +315,122 @@ export const auditLogs = pgTable(
   },
   (t) => [index("audit_logs_target_idx").on(t.targetType, t.targetId)],
 );
+
+// ── Vendors (marketplace, Phase A) ─────────────────────────────────────────────
+
+export const vendorStatus = pgEnum("vendor_status", ["draft", "pending", "approved", "rejected", "suspended"]);
+export const weddingVendorStatus = pgEnum("wedding_vendor_status", ["shortlisted", "booked"]);
+export const quoteStatus = pgEnum("quote_status", ["new", "replied", "booked", "declined"]);
+
+/**
+ * A wedding business (decor house, photographer, car rental, …). Owned by one user account.
+ * Only "approved" vendors are visible to the public; an admin reviews every submission.
+ */
+export const vendors = pgTable(
+  "vendors",
+  {
+    id: uuid("id").primaryKey(),
+    ownerId: uuid("owner_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    slug: text("slug").notNull(),
+    name: text("name").notNull(),
+    /** One of VENDOR_CATEGORIES (validated in code so the list can grow without a migration). */
+    category: text("category").notNull(),
+    /** Cities served, from VENDOR_CITIES. */
+    cities: jsonb("cities").$type<string[]>().notNull(),
+    description: text("description").notNull().default(""),
+    /** "Packages from" price in santim; null = ask for a quote. */
+    priceFromSantim: integer("price_from_santim"),
+    phone: text("phone").notNull(),
+    telegram: text("telegram"),
+    instagram: text("instagram"),
+    tiktok: text("tiktok"),
+    website: text("website"),
+    /** Seen only by admins, for verification. */
+    licenseNumber: text("license_number"),
+    tin: text("tin"),
+    status: vendorStatus("status").notNull().default("draft"),
+    reviewNote: text("review_note"),
+    submittedAt: timestamp("submitted_at", { withTimezone: true }),
+    approvedAt: timestamp("approved_at", { withTimezone: true }),
+    /** Telegram chat that receives new quote requests; set via the bot's /start link. */
+    telegramChatId: text("telegram_chat_id"),
+    /** One-time code in the t.me/<bot>?start=<code> link; cleared once linked. */
+    telegramLinkCode: text("telegram_link_code"),
+    ...timestamps,
+  },
+  (t) => [
+    uniqueIndex("vendors_slug_idx").on(t.slug),
+    uniqueIndex("vendors_owner_idx").on(t.ownerId),
+    uniqueIndex("vendors_telegram_code_idx").on(t.telegramLinkCode),
+    index("vendors_status_category_idx").on(t.status, t.category),
+  ],
+);
+
+/** Portfolio photos: processed WebP variants like media_assets, but owned by a vendor. */
+export const vendorPhotos = pgTable(
+  "vendor_photos",
+  {
+    id: uuid("id").primaryKey(),
+    vendorId: uuid("vendor_id")
+      .notNull()
+      .references(() => vendors.id, { onDelete: "cascade" }),
+    storageKey: text("storage_key").notNull(),
+    widths: jsonb("widths").$type<number[]>().notNull(),
+    width: integer("width").notNull(),
+    height: integer("height").notNull(),
+    bytes: integer("bytes").notNull(),
+    sha256: text("sha256").notNull(),
+    /** Lowest sort is the cover photo. */
+    sort: integer("sort").notNull().default(0),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("vendor_photos_vendor_idx").on(t.vendorId, t.sort)],
+);
+
+/** A couple's shortlist for one wedding. "booked" vendors can be credited on the wedding page. */
+export const weddingVendors = pgTable(
+  "wedding_vendors",
+  {
+    weddingId: uuid("wedding_id")
+      .notNull()
+      .references(() => weddings.id, { onDelete: "cascade" }),
+    vendorId: uuid("vendor_id")
+      .notNull()
+      .references(() => vendors.id, { onDelete: "cascade" }),
+    status: weddingVendorStatus("status").notNull().default("shortlisted"),
+    /** Show "Decor by …" on the published wedding page (booked vendors only). */
+    showOnPage: integer("show_on_page").notNull().default(1),
+    ...timestamps,
+  },
+  (t) => [primaryKey({ columns: [t.weddingId, t.vendorId] }), index("wedding_vendors_vendor_idx").on(t.vendorId)],
+);
+
+/**
+ * A couple asking a vendor for a quote. Date, city and guest count are copied from the wedding
+ * at request time so the vendor sees exactly what was asked even if the wedding changes later.
+ * One request per vendor per wedding.
+ */
+export const quoteRequests = pgTable(
+  "quote_requests",
+  {
+    id: uuid("id").primaryKey(),
+    vendorId: uuid("vendor_id")
+      .notNull()
+      .references(() => vendors.id, { onDelete: "cascade" }),
+    weddingId: uuid("wedding_id")
+      .notNull()
+      .references(() => weddings.id, { onDelete: "cascade" }),
+    requestedBy: uuid("requested_by").references(() => users.id, { onDelete: "set null" }),
+    contactName: text("contact_name").notNull(),
+    contactPhone: text("contact_phone").notNull(),
+    eventDate: text("event_date").notNull(),
+    city: text("city").notNull(),
+    guestCount: integer("guest_count").notNull(),
+    message: text("message").notNull().default(""),
+    status: quoteStatus("status").notNull().default("new"),
+    ...timestamps,
+  },
+  (t) => [uniqueIndex("quote_requests_vendor_wedding_idx").on(t.vendorId, t.weddingId), index("quote_requests_vendor_idx").on(t.vendorId, t.createdAt)],
+);

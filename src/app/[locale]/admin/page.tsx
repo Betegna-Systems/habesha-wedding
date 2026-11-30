@@ -7,9 +7,10 @@ import { requireAdmin } from "@/modules/identity";
 import { adminAudit, adminReports, adminStats, adminUsers, adminWeddings } from "@/modules/admin/service";
 import { formatEtb, listOrdersForAdmin, listPlans } from "@/modules/billing/service";
 import { updatePlanAction } from "@/modules/billing/actions";
-import { OrderReview, ReportReview } from "@/components/admin/admin-buttons";
+import { OrderReview, ReportReview, VendorReview } from "@/components/admin/admin-buttons";
+import { listVendorsForAdmin } from "@/modules/vendor/service";
 
-const tabs = ["overview", "orders", "reports", "users", "weddings", "plans", "audit"] as const;
+const tabs = ["overview", "orders", "vendors", "reports", "users", "weddings", "plans", "audit"] as const;
 type Tab = (typeof tabs)[number];
 
 export default async function AdminPage({ searchParams }: PageProps<"/[locale]/admin">) {
@@ -41,6 +42,7 @@ async function Admin({ locale, searchParams }: { locale: Locale; searchParams: P
       [t("admin.statPaid"), s.paid],
       [t("admin.statRevenue"), formatEtb(s.revenue, locale)],
       [t("admin.statAwaiting"), s.awaiting, "orders"],
+      [t("admin.statVendors"), s.vendorsPending, "vendors"],
       [t("admin.statReports"), s.reports, "reports"],
     ];
     content = (
@@ -72,6 +74,50 @@ async function Admin({ locale, searchParams }: { locale: Locale; searchParams: P
             <td className={td}>{order.status}</td>
             <td className={td}>
               {order.status === "awaiting_verification" ? <OrderReview orderId={order.id} approveLabel={t("admin.approve")} rejectLabel={t("admin.reject")} /> : null}
+            </td>
+          </tr>
+        ))}
+      </Table>
+    );
+  } else if (tab === "vendors") {
+    const rows = await listVendorsForAdmin(admin);
+    content = (
+      <Table head={["Submitted", "Business", "Category / cities", "Owner", "Contact", "License / TIN", "Photos · quotes", "Status", ""]} th={th}>
+        {rows.map(({ vendor: v, email, photos, quotes }) => (
+          <tr key={v.id}>
+            <td className={td}>{v.submittedAt ? fmt.format(v.submittedAt) : "—"}</td>
+            <td className={td}>
+              <a href={`/${locale}/vendors/${v.slug}`} target="_blank" rel="noopener" className="font-medium text-burgundy hover:underline">
+                {v.name}
+              </a>
+              {v.reviewNote ? <p className="mt-1 max-w-56 text-xs text-muted">“{v.reviewNote}”</p> : null}
+            </td>
+            <td className={td}>
+              {t(`vendors.cat.${v.category as "decor"}`)}
+              <br />
+              <span className="text-xs text-muted">{v.cities.map((c) => t(`vendors.city.${c as "addis_ababa"}`)).join(", ")}</span>
+            </td>
+            <td className={td}>{email}</td>
+            <td className={`${td} text-xs`}>
+              {v.phone}
+              {v.telegram ? <><br />@{v.telegram}</> : null}
+              {v.instagram ? <><br />ig: {v.instagram}</> : null}
+            </td>
+            <td className={`${td} font-mono text-xs`}>
+              {v.licenseNumber ?? "—"}
+              <br />
+              {v.tin ?? "—"}
+            </td>
+            <td className={`${td} tabular-nums`}>
+              {photos} · {quotes}
+            </td>
+            <td className={td}>{t(`vendors.status.${v.status}`)}</td>
+            <td className={td}>
+              <VendorReview
+                vendorId={v.id}
+                status={v.status}
+                labels={{ approve: t("admin.approveVendor"), reject: t("admin.rejectVendor"), suspend: t("admin.suspendVendor"), reasonPrompt: t("admin.reasonPrompt") }}
+              />
             </td>
           </tr>
         ))}

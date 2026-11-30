@@ -3,6 +3,7 @@
 import { useTransition } from "react";
 import { reviewManualAction } from "@/modules/billing/actions";
 import { resolveReportAction } from "@/modules/admin/actions";
+import { reviewVendorAction } from "@/modules/vendor/actions";
 
 const btn = "h-8 rounded-md px-3 text-[13px] font-medium disabled:opacity-50";
 
@@ -30,6 +31,46 @@ export function ReportReview({ reportId, hideLabel, dismissLabel }: { reportId: 
       <button type="button" disabled={pending} className={`${btn} border border-ink/15`} onClick={() => start(async () => void (await resolveReportAction(reportId, "dismiss")))}>
         {dismissLabel}
       </button>
+    </div>
+  );
+}
+
+export function VendorReview({
+  vendorId,
+  status,
+  labels,
+}: {
+  vendorId: string;
+  status: string;
+  labels: { approve: string; reject: string; suspend: string; reasonPrompt: string };
+}) {
+  const [pending, start] = useTransition();
+  const run = (decision: "approve" | "reject" | "suspend") => {
+    let note = "";
+    if (decision !== "approve") {
+      const answer = prompt(labels.reasonPrompt);
+      if (answer === null) return;
+      note = answer;
+    }
+    start(async () => void (await reviewVendorAction(vendorId, decision, note)));
+  };
+  return (
+    <div className="flex flex-wrap gap-2">
+      {status !== "approved" && status !== "draft" ? (
+        <button type="button" disabled={pending} className={`${btn} bg-success text-white`} onClick={() => run("approve")}>
+          {labels.approve}
+        </button>
+      ) : null}
+      {status === "pending" ? (
+        <button type="button" disabled={pending} className={`${btn} border border-danger/30 text-danger`} onClick={() => run("reject")}>
+          {labels.reject}
+        </button>
+      ) : null}
+      {status === "approved" ? (
+        <button type="button" disabled={pending} className={`${btn} border border-danger/30 text-danger`} onClick={() => run("suspend")}>
+          {labels.suspend}
+        </button>
+      ) : null}
     </div>
   );
 }

@@ -76,6 +76,19 @@
 - [x] CI runs lint, typecheck, migrations, unit/integration, build, e2e on two servers (payments off/on), Docker image build
 - Tests: **63** unit/integration, **12** e2e (phone + desktop)
 
+## M6 — Vendor marketplace, Phase A ✅ (30 Nov 2026)
+
+- [x] Vendor self sign-up, listing editor, 3–15 portfolio photos, send for review ([VENDORS.md](VENDORS.md))
+- [x] Admin queue: approve / ask for changes (with note) / suspend, audited
+- [x] Public directory with category and city filters; vendor profile pages
+- [x] Couples: save to a wedding, ask for a quote (date, city, guests filled in), Vendors tab, mark booked
+- [x] Vendor quote inbox with statuses; Telegram alerts via bot `/start` link (optional)
+- [x] "Our wedding vendors" credits on the published wedding page
+- [x] Found and fixed while testing: a failed form submit wiped what the user had typed (listing and quote forms)
+- Tests: **72** unit/integration, **14** e2e (phone + desktop)
+
+Not yet: vendor billing, reviews, availability calendar. Telegram alerts need a bot + public HTTPS webhook (not testable on localhost).
+
 ## Before launch
 
 These need people, accounts or decisions — they can't be done in code:
@@ -89,6 +102,7 @@ These need people, accounts or decisions — they can't be done in code:
 - [ ] **Photography/illustration** for the demo wedding and landing page
 - [ ] Lighthouse / slow-3G check on a low-end Android
 - [ ] Closed beta: 20+ real weddings
+- [ ] **Vendors**: sign up the first 20–30 vendors by hand (3–4 categories, Addis); one-page vendor agreement; create the Telegram bot
 
 Original M2 scope:
 

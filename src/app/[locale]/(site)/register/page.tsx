@@ -18,6 +18,6 @@ export default async function RegisterPage({ searchParams }: PageProps<"/[locale
 }
 
 async function RegisterForm({ searchParams }: { searchParams: PageProps<"/[locale]/register">["searchParams"] }) {
-  const template = (await searchParams).template;
-  return <AuthForm mode="register" template={isTemplateKey(template) ? template : undefined} />;
+  const { template, next } = await searchParams;
+  return <AuthForm mode="register" template={isTemplateKey(template) ? template : undefined} next={typeof next === "string" ? next : undefined} />;
 }

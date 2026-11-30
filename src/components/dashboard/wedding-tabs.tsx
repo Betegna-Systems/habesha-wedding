@@ -10,7 +10,7 @@ export function WeddingTabs({
 }: {
   locale: string;
   weddingId: string;
-  current: "editor" | "guests" | "rsvps" | "messages";
+  current: "editor" | "guests" | "rsvps" | "messages" | "vendors";
   t: Translate;
   pending?: number;
 }) {
@@ -19,15 +19,16 @@ export function WeddingTabs({
     { key: "guests", href: `/${locale}/dashboard/weddings/${weddingId}/guests`, label: t("guests.tabGuests") },
     { key: "rsvps", href: `/${locale}/dashboard/weddings/${weddingId}/rsvps`, label: t("guests.tabRsvps") },
     { key: "messages", href: `/${locale}/dashboard/weddings/${weddingId}/messages`, label: t("inbox.tab") },
+    { key: "vendors", href: `/${locale}/dashboard/weddings/${weddingId}/vendors`, label: t("vendors.tab") },
   ] as const;
   return (
-    <nav aria-label="Wedding" className="flex gap-1 border-b border-line">
+    <nav aria-label="Wedding" className="flex gap-1 overflow-x-auto border-b border-line [scrollbar-width:none]">
       {tabs.map((tab) => (
         <Link
           key={tab.key}
           href={tab.href}
           aria-current={current === tab.key ? "page" : undefined}
-          className={`-mb-px border-b-2 px-4 py-2.5 text-[15px] ${
+          className={`-mb-px shrink-0 whitespace-nowrap border-b-2 px-4 py-2.5 text-[15px] ${
             current === tab.key ? "border-burgundy font-medium text-ink" : "border-transparent text-muted hover:text-ink"
           }`}
         >

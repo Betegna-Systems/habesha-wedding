@@ -59,7 +59,7 @@ export function AuthForm({ mode, next, template }: { mode: "login" | "register";
       </Button>
       <p className="text-center text-sm text-muted">
         {mode === "login" ? t("auth.noAccount") : t("auth.haveAccount")}{" "}
-        <Link href={`/${locale}/${mode === "login" ? "register" : "login"}`} className="font-medium text-burgundy underline underline-offset-4">
+        <Link href={`/${locale}/${mode === "login" ? "register" : "login"}${next ? `?next=${encodeURIComponent(next)}` : ""}`} className="font-medium text-burgundy underline underline-offset-4">
           {mode === "login" ? t("nav.getStarted") : t("nav.login")}
         </Link>
       </p>
