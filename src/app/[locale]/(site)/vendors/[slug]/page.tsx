@@ -7,6 +7,8 @@ import { getTranslator, isLocale, type Locale } from "@/lib/i18n";
 import { currentUser } from "@/modules/identity";
 import { formatEtbPrice } from "@/modules/vendor/catalog";
 import { getVendorProfile, plannerContext } from "@/modules/vendor/service";
+import { publicReviews } from "@/modules/vendor/reviews";
+import { Stars } from "@/components/vendors/stars";
 import { PlannerPanel } from "@/components/vendors/planner-panel";
 import { categoryLabel, cityLabel } from "@/components/vendors/vendor-card";
 import { LinkButton } from "@/components/ui/button";
@@ -64,6 +66,8 @@ async function Vendor({
       ? await plannerContext(user, v.id)
       : null;
   const here = `/${locale}/vendors/${v.slug}`;
+  const { reviews, count, average } = await publicReviews(v.id);
+  const month = new Intl.DateTimeFormat(locale === "am" ? "am-ET" : "en-GB", { month: "long", year: "numeric", timeZone: "UTC" });
   const [cover, ...rest] = photos;
   const links = [
     v.telegram
@@ -115,6 +119,10 @@ async function Vendor({
                 {t("vendors.sampleBadge")}
               </span>
             ) : null}
+            {v.featured ? <span className="rounded-full bg-gold px-2.5 py-0.5 text-xs normal-case tracking-normal text-ink">★ {t("vendors.featured")}</span> : null}
+            {v.founding ? (
+              <span className="rounded-full border border-burgundy/30 px-2.5 py-0.5 text-xs normal-case tracking-normal text-burgundy">{t("vendors.foundingBadge")}</span>
+            ) : null}
           </p>
           <h1 className="font-display text-4xl sm:text-5xl">{v.name}</h1>
           <p className="mt-2 text-muted">
@@ -122,6 +130,12 @@ async function Vendor({
               cities: v.cities.map((c) => cityLabel(t, c)).join(", "),
             })}
           </p>
+          {average !== null ? (
+            <a href="#reviews" className="mt-1 inline-flex items-center gap-2 text-sm text-muted hover:text-ink">
+              <Stars value={average} label={t("vendors.stars", { n: average })} />
+              {t(count === 1 ? "vendors.reviewsSummaryOne" : "vendors.reviewsSummary", { rating: average.toFixed(1), count })}
+            </a>
+          ) : null}
         </div>
         <p className="text-xl font-medium">
           {v.priceFromSantim != null
@@ -173,6 +187,37 @@ async function Vendor({
               <p className="whitespace-pre-line text-[15px] leading-relaxed text-ink/85">
                 {v.description}
               </p>
+            </section>
+          ) : null}
+          {!v.isSample ? (
+            <section id="reviews" aria-labelledby="reviews-title">
+              <h2 id="reviews-title" className="mb-3 text-lg font-semibold">
+                {t("vendors.reviewsTitle")}
+                {count && average !== null ? <span className="ml-2 font-normal text-muted">· {t(count === 1 ? "vendors.reviewsSummaryOne" : "vendors.reviewsSummary", { rating: average.toFixed(1), count })}</span> : null}
+              </h2>
+              {reviews.length === 0 ? (
+                <p className="text-[15px] text-muted">{t("vendors.noReviews")}</p>
+              ) : (
+                <ul className="space-y-4">
+                  {reviews.map((r) => (
+                    <li key={r.id} className="rounded-[var(--radius-card)] border border-line bg-white p-5">
+                      <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                        <Stars value={r.rating} label={t("vendors.stars", { n: r.rating })} />
+                        <span className="font-medium">{r.authorName}</span>
+                        <span className="text-sm text-muted">{t("vendors.weddingIn", { month: month.format(new Date(`${r.weddingMonth}-01T00:00:00Z`)) })}</span>
+                        <span className="rounded-full bg-success/10 px-2 py-0.5 text-xs text-success">✓ {t("vendors.verified")}</span>
+                      </div>
+                      <p className="mt-2 whitespace-pre-line text-[15px] leading-relaxed">{r.body}</p>
+                      {r.vendorReply ? (
+                        <div className="mt-3 border-l-2 border-gold pl-3">
+                          <p className="text-xs font-medium text-muted">{t("vendors.vendorReply", { name: v.name })}</p>
+                          <p className="whitespace-pre-line text-[15px]">{r.vendorReply}</p>
+                        </div>
+                      ) : null}
+                    </li>
+                  ))}
+                </ul>
+              )}
             </section>
           ) : null}
         </div>

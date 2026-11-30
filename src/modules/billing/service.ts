@@ -14,12 +14,16 @@ import { ChapaProvider } from "./chapa";
  * - PAYMENTS_REQUIRED: "true" makes publishing require a paid plan (default: true in production).
  * - CHAPA_SECRET_KEY / CHAPA_WEBHOOK_SECRET: enables online payment through Chapa.
  * - MANUAL_PAYMENT_TELEBIRR: a merchant/phone number; enables "pay by Telebirr, admin verifies".
+ * - VENDOR_PAYMENTS_REQUIRED: "true" hides approved vendors whose listing time has run out.
+ * - VENDOR_FOUNDING_DAYS: free listing days a vendor gets on first approval (default 90; 0 = none).
  */
 export const billingConfig = () => ({
   required: process.env.PAYMENTS_REQUIRED ? process.env.PAYMENTS_REQUIRED === "true" : process.env.NODE_ENV === "production",
   chapa: process.env.CHAPA_SECRET_KEY ? { secretKey: process.env.CHAPA_SECRET_KEY, webhookSecret: process.env.CHAPA_WEBHOOK_SECRET, baseUrl: process.env.CHAPA_BASE_URL } : null,
   manualTelebirr: process.env.MANUAL_PAYMENT_TELEBIRR ?? null,
   appUrl: process.env.APP_URL ?? "http://localhost:3000",
+  vendorRequired: process.env.VENDOR_PAYMENTS_REQUIRED === "true",
+  foundingDays: Math.max(0, Number(process.env.VENDOR_FOUNDING_DAYS ?? 90) || 0),
 });
 
 let providerOverride: ChapaProvider | null = null;
@@ -38,9 +42,9 @@ export class BillingError extends Error {
   }
 }
 
-export async function listPlans({ includeInactive = false } = {}) {
+export async function listPlans({ includeInactive = false, audience = "wedding" }: { includeInactive?: boolean; audience?: "wedding" | "vendor" | "all" } = {}) {
   const rows = await db.select().from(schema.plans).orderBy(asc(schema.plans.sort));
-  return includeInactive ? rows : rows.filter((p) => p.active === 1);
+  return rows.filter((p) => (includeInactive || p.active === 1) && (audience === "all" || p.audience === audience));
 }
 
 /**
@@ -66,9 +70,30 @@ export async function createOrder(actor: Actor, weddingId: string, input: z.inpu
   const cfg = billingConfig();
   if (method === "chapa" && !chapa()) throw new BillingError("provider");
   if (method === "manual" && !cfg.manualTelebirr) throw new BillingError("provider");
-  const [plan] = await db.select().from(schema.plans).where(and(eq(schema.plans.code, planCode), eq(schema.plans.active, 1)));
+  const [plan] = await db
+    .select()
+    .from(schema.plans)
+    .where(and(eq(schema.plans.code, planCode), eq(schema.plans.active, 1), eq(schema.plans.audience, "wedding")));
   if (!plan) throw new BillingError("plan");
   const order = { id: newId(), userId: actor.id, weddingId, planId: plan.id, amountSantim: plan.priceSantim, currency: plan.currency, provider: method, txRef: newTxRef() };
+  await db.insert(schema.orders).values(order);
+  return { ...order, plan };
+}
+
+/** A vendor buying listing time for their own (approved) listing. */
+export async function createVendorOrder(actor: Actor, input: z.input<typeof checkoutSchema>) {
+  const { planCode, method } = checkoutSchema.parse(input);
+  const [vendor] = await db.select().from(schema.vendors).where(eq(schema.vendors.ownerId, actor.id)).limit(1);
+  if (!vendor || vendor.status !== "approved" || vendor.isSample) throw new BillingError("state");
+  const cfg = billingConfig();
+  if (method === "chapa" && !chapa()) throw new BillingError("provider");
+  if (method === "manual" && !cfg.manualTelebirr) throw new BillingError("provider");
+  const [plan] = await db
+    .select()
+    .from(schema.plans)
+    .where(and(eq(schema.plans.code, planCode), eq(schema.plans.active, 1), eq(schema.plans.audience, "vendor")));
+  if (!plan) throw new BillingError("plan");
+  const order = { id: newId(), userId: actor.id, vendorId: vendor.id, planId: plan.id, amountSantim: plan.priceSantim, currency: plan.currency, provider: method, txRef: newTxRef() };
   await db.insert(schema.orders).values(order);
   return { ...order, plan };
 }
@@ -87,9 +112,11 @@ export async function startChapaCheckout(actor: Actor & { email: string; fullNam
     email: actor.email,
     firstName: first || "Guest",
     lastName: rest.join(" ") || "-",
-    returnUrl: `${base}/${locale}/dashboard/weddings/${order.weddingId}/checkout/return?tx_ref=${order.txRef}`,
+    returnUrl: order.vendorId
+      ? `${base}/${locale}/dashboard/business/plan/return?tx_ref=${order.txRef}`
+      : `${base}/${locale}/dashboard/weddings/${order.weddingId}/checkout/return?tx_ref=${order.txRef}`,
     callbackUrl: `${base}/api/v1/payments/chapa/webhook`,
-    title: "Wedding",
+    title: order.vendorId ? "Vendor plan" : "Wedding",
   });
   return checkoutUrl;
 }
@@ -151,7 +178,23 @@ async function markPaid(orderId: string, p: { provider: string; providerRef: str
     const now = new Date();
     await tx.insert(schema.payments).values({ id: newId(), orderId, provider: p.provider, providerRef: p.providerRef, amountSantim: p.amountSantim, raw: p.raw as object, verifiedAt: now, verifiedBy: p.verifiedBy });
     await tx.update(schema.orders).set({ status: "paid", updatedAt: now }).where(eq(schema.orders.id, orderId));
-    await tx.update(schema.weddings).set({ paidAt: now, planId: order.planId, updatedAt: now }).where(eq(schema.weddings.id, order.weddingId));
+    if (order.weddingId) {
+      await tx.update(schema.weddings).set({ paidAt: now, planId: order.planId, updatedAt: now }).where(eq(schema.weddings.id, order.weddingId));
+    } else if (order.vendorId) {
+      // Each purchase adds its days on top of any time still left (founding or earlier plans).
+      const [plan] = await tx.select().from(schema.plans).where(eq(schema.plans.id, order.planId));
+      const [v] = await tx.select().from(schema.vendors).where(eq(schema.vendors.id, order.vendorId)).for("update");
+      const days = (plan?.durationDays ?? 30) * 86_400_000;
+      const extend = (until: Date | null) => new Date(Math.max(now.getTime(), until?.getTime() ?? 0) + days);
+      await tx
+        .update(schema.vendors)
+        .set({
+          listedUntil: extend(v.listedUntil),
+          ...(plan?.features.featured ? { featuredUntil: extend(v.featuredUntil) } : {}),
+          updatedAt: now,
+        })
+        .where(eq(schema.vendors.id, order.vendorId));
+    }
   });
   await audit({ actorId: p.verifiedBy, action: "payment.paid", targetType: "order", targetId: orderId, details: { provider: p.provider, ref: p.providerRef } });
 }
@@ -173,21 +216,23 @@ export async function getOrderForOwner(actor: Actor, orderId: string) {
 
 export async function listOrdersForUser(actor: Actor) {
   return db
-    .select({ order: schema.orders, planName: schema.plans.nameEn, planNameAm: schema.plans.nameAm, config: schema.weddings.config })
+    .select({ order: schema.orders, planName: schema.plans.nameEn, planNameAm: schema.plans.nameAm, config: schema.weddings.config, vendorName: schema.vendors.name })
     .from(schema.orders)
     .innerJoin(schema.plans, eq(schema.plans.id, schema.orders.planId))
-    .innerJoin(schema.weddings, eq(schema.weddings.id, schema.orders.weddingId))
+    .leftJoin(schema.weddings, eq(schema.weddings.id, schema.orders.weddingId))
+    .leftJoin(schema.vendors, eq(schema.vendors.id, schema.orders.vendorId))
     .where(eq(schema.orders.userId, actor.id))
     .orderBy(desc(schema.orders.createdAt));
 }
 
 export async function listOrdersForAdmin(statuses?: Array<(typeof schema.orderStatus.enumValues)[number]>) {
   const q = db
-    .select({ order: schema.orders, planName: schema.plans.nameEn, email: schema.users.email, slug: schema.weddings.slug })
+    .select({ order: schema.orders, planName: schema.plans.nameEn, email: schema.users.email, slug: schema.weddings.slug, vendorSlug: schema.vendors.slug, vendorName: schema.vendors.name })
     .from(schema.orders)
     .innerJoin(schema.plans, eq(schema.plans.id, schema.orders.planId))
     .innerJoin(schema.users, eq(schema.users.id, schema.orders.userId))
-    .innerJoin(schema.weddings, eq(schema.weddings.id, schema.orders.weddingId))
+    .leftJoin(schema.weddings, eq(schema.weddings.id, schema.orders.weddingId))
+    .leftJoin(schema.vendors, eq(schema.vendors.id, schema.orders.vendorId))
     .orderBy(desc(schema.orders.createdAt))
     .limit(200);
   return statuses ? q.where(inArray(schema.orders.status, statuses)) : q;

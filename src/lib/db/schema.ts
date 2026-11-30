@@ -232,7 +232,7 @@ export const reports = pgTable(
 );
 
 /** Packages couples can buy, one-time per wedding. Prices are admin-editable. */
-export type PlanFeatures = { premiumTemplates: boolean; personalLinks: boolean; cards: boolean; print: boolean };
+export type PlanFeatures = { premiumTemplates?: boolean; personalLinks?: boolean; cards?: boolean; print?: boolean; /** Vendor plans: top of the category + badge. */ featured?: boolean };
 export const plans = pgTable("plans", {
   id: uuid("id").primaryKey(),
   code: text("code").notNull().unique(),
@@ -242,6 +242,10 @@ export const plans = pgTable("plans", {
   priceSantim: integer("price_santim").notNull(),
   currency: text("currency").notNull().default("ETB"),
   features: jsonb("features").$type<PlanFeatures>().notNull(),
+  /** "wedding" packages are one-off per wedding; "vendor" plans buy listing time. */
+  audience: text("audience").notNull().default("wedding"),
+  /** Vendor plans: days of listing each purchase adds. */
+  durationDays: integer("duration_days"),
   active: integer("active").notNull().default(1),
   sort: integer("sort").notNull().default(0),
   ...timestamps,
@@ -254,9 +258,9 @@ export const orders = pgTable(
     userId: uuid("user_id")
       .notNull()
       .references(() => users.id, { onDelete: "restrict" }),
-    weddingId: uuid("wedding_id")
-      .notNull()
-      .references(() => weddings.id, { onDelete: "restrict" }),
+    /** Exactly one of wedding_id / vendor_id is set (check constraint in migration 0008). */
+    weddingId: uuid("wedding_id").references(() => weddings.id, { onDelete: "restrict" }),
+    vendorId: uuid("vendor_id").references(() => vendors.id, { onDelete: "restrict" }),
     planId: uuid("plan_id")
       .notNull()
       .references(() => plans.id),
@@ -271,7 +275,7 @@ export const orders = pgTable(
     status: orderStatus("status").notNull().default("pending"),
     ...timestamps,
   },
-  (t) => [index("orders_wedding_idx").on(t.weddingId), index("orders_status_idx").on(t.status)],
+  (t) => [index("orders_wedding_idx").on(t.weddingId), index("orders_vendor_idx").on(t.vendorId), index("orders_status_idx").on(t.status)],
 );
 
 /** Verified payment records. Written only after server-side verification. */
@@ -360,6 +364,12 @@ export const vendors = pgTable(
     telegramLinkCode: text("telegram_link_code"),
     /** 1 = demo listing added by an admin to fill an empty directory; shown with a "Sample" badge, takes no quotes. */
     isSample: integer("is_sample").notNull().default(0),
+    /** Shown in the directory until then (founding period or paid plan); only enforced when VENDOR_PAYMENTS_REQUIRED=true. */
+    listedUntil: timestamp("listed_until", { withTimezone: true }),
+    /** Top of the category with a "Featured" badge until then. */
+    featuredUntil: timestamp("featured_until", { withTimezone: true }),
+    /** Got the free founding period on first approval. */
+    founding: integer("founding").notNull().default(0),
     ...timestamps,
   },
   (t) => [
@@ -435,4 +445,53 @@ export const quoteRequests = pgTable(
     ...timestamps,
   },
   (t) => [uniqueIndex("quote_requests_vendor_wedding_idx").on(t.vendorId, t.weddingId), index("quote_requests_vendor_idx").on(t.vendorId, t.createdAt)],
+);
+
+export const reviewStatus = pgEnum("review_status", ["visible", "hidden"]);
+
+/**
+ * A review from a couple who booked the vendor, written after the wedding date.
+ * One per vendor per wedding; the vendor may reply once.
+ */
+export const vendorReviews = pgTable(
+  "vendor_reviews",
+  {
+    id: uuid("id").primaryKey(),
+    vendorId: uuid("vendor_id")
+      .notNull()
+      .references(() => vendors.id, { onDelete: "cascade" }),
+    weddingId: uuid("wedding_id")
+      .notNull()
+      .references(() => weddings.id, { onDelete: "cascade" }),
+    authorId: uuid("author_id").references(() => users.id, { onDelete: "set null" }),
+    /** Shown publicly: e.g. "Hana" — first name only. */
+    authorName: text("author_name").notNull(),
+    rating: integer("rating").notNull(),
+    body: text("body").notNull(),
+    /** "YYYY-MM" of the wedding, shown as "Wedding in March 2027". */
+    weddingMonth: text("wedding_month").notNull(),
+    vendorReply: text("vendor_reply"),
+    repliedAt: timestamp("replied_at", { withTimezone: true }),
+    status: reviewStatus("status").notNull().default("visible"),
+    /** Set when the vendor asks an admin to look at it. */
+    reportedAt: timestamp("reported_at", { withTimezone: true }),
+    reportReason: text("report_reason"),
+    ...timestamps,
+  },
+  (t) => [uniqueIndex("vendor_reviews_vendor_wedding_idx").on(t.vendorId, t.weddingId), index("vendor_reviews_vendor_idx").on(t.vendorId, t.status)],
+);
+
+/** Dates a vendor can't take a booking: marked by hand, or added when a quote is marked booked. */
+export const vendorBusyDates = pgTable(
+  "vendor_busy_dates",
+  {
+    vendorId: uuid("vendor_id")
+      .notNull()
+      .references(() => vendors.id, { onDelete: "cascade" }),
+    /** "YYYY-MM-DD" (wedding dates are calendar days in Addis Ababa). */
+    date: text("date").notNull(),
+    source: text("source").notNull().default("manual"), // manual | booking
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.vendorId, t.date] }), index("vendor_busy_dates_date_idx").on(t.date)],
 );

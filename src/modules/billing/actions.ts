@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import { refresh } from "next/cache";
 import { isLocale } from "@/lib/i18n";
 import { currentUser } from "@/modules/identity";
-import { BillingError, createOrder, reviewManualPayment, startChapaCheckout, submitManualReference, updatePlan } from "./service";
+import { BillingError, createOrder, createVendorOrder, reviewManualPayment, startChapaCheckout, submitManualReference, updatePlan } from "./service";
 
 export type CheckoutState = { error?: "provider" | "plan" | "generic" };
 
@@ -14,13 +14,17 @@ export async function startCheckoutAction(_: CheckoutState, form: FormData): Pro
   const user = await currentUser();
   if (!user) redirect(`/${locale}/login`);
   const weddingId = String(form.get("weddingId") ?? "");
+  const forVendor = form.get("target") === "vendor";
+  const input = { planCode: String(form.get("planCode") ?? ""), method: form.get("method") === "manual" ? ("manual" as const) : ("chapa" as const) };
   let target: string;
   try {
-    const order = await createOrder(user, weddingId, { planCode: String(form.get("planCode") ?? ""), method: form.get("method") === "manual" ? "manual" : "chapa" });
+    const order = forVendor ? await createVendorOrder(user, input) : await createOrder(user, weddingId, input);
     target =
       order.provider === "chapa"
         ? await startChapaCheckout(user, order.id, locale)
-        : `/${locale}/dashboard/weddings/${weddingId}/checkout?order=${order.id}`;
+        : forVendor
+          ? `/${locale}/dashboard/business/plan?order=${order.id}`
+          : `/${locale}/dashboard/weddings/${weddingId}/checkout?order=${order.id}`;
   } catch (e) {
     if (e instanceof BillingError) return { error: e.code === "plan" ? "plan" : "provider" };
     console.error(e);

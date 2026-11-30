@@ -42,11 +42,13 @@ async function Directory({ locale, searchParams }: { locale: Locale; searchParam
   const sp = await searchParams;
   const category = isVendorCategory(sp.category) ? sp.category : undefined;
   const city = isVendorCity(sp.city) ? sp.city : undefined;
-  const [vendors, counts] = await Promise.all([listApprovedVendors({ category, city }), approvedCountsByCategory()]);
+  const date = typeof sp.date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(sp.date) ? sp.date : undefined;
+  const [vendors, counts] = await Promise.all([listApprovedVendors({ category, city, date }), approvedCountsByCategory()]);
   const href = (c?: string) => {
     const q = new URLSearchParams();
     if (c) q.set("category", c);
     if (city) q.set("city", city);
+    if (date) q.set("date", date);
     const s = q.toString();
     return `/${locale}/vendors${s ? `?${s}` : ""}`;
   };
@@ -66,8 +68,12 @@ async function Directory({ locale, searchParams }: { locale: Locale; searchParam
           ))}
         </nav>
         {/* A plain GET form: filtering works without JavaScript. */}
-        <form className="flex shrink-0 items-center gap-2">
+        <form className="flex shrink-0 flex-wrap items-center gap-2">
           {category ? <input type="hidden" name="category" value={category} /> : null}
+          <label htmlFor="date" className="text-sm text-muted">
+            {t("vendors.availableOn")}
+          </label>
+          <input id="date" name="date" type="date" defaultValue={date ?? ""} className="h-10 rounded-[var(--radius-control)] border border-ink/15 bg-white px-3 text-sm" />
           <label htmlFor="city" className="sr-only">
             {t("vendors.city_")}
           </label>

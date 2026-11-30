@@ -25,6 +25,8 @@ import {
   vendorProfileSchema,
 } from "./service";
 import { addSampleVendors, removeSampleVendors } from "./samples";
+import { ReviewNotAllowedError, createReview, replyToReview, reportReview, setReviewStatus } from "./reviews";
+import { toggleBusyDate } from "./calendar";
 
 export type VendorFormState = {
   status: "idle" | "saved" | "created" | "error";
@@ -229,6 +231,80 @@ export async function sampleVendorsAction(op: "add" | "remove"): Promise<{ ok: b
     return { ok: true, count };
   } catch (e) {
     console.error(e);
+    return { ok: false };
+  }
+}
+
+// ── Phase B: reviews and calendar ─────────────────────────────────────────────
+
+export type ReviewFormState = { status: "idle" | "posted" | "error"; error?: "invalid" | "tooEarly" | "exists" | "generic"; at?: number };
+
+export async function createReviewAction(_: ReviewFormState, form: FormData): Promise<ReviewFormState> {
+  const user = await currentUser();
+  if (!user) return { status: "error", error: "generic", at: Date.now() };
+  if (!(await rateLimit(`review:${user.id}`, 20, 86400))) return { status: "error", error: "generic", at: Date.now() };
+  try {
+    await createReview(user, {
+      weddingId: String(form.get("weddingId") ?? ""),
+      vendorId: String(form.get("vendorId") ?? ""),
+      rating: String(form.get("rating") ?? ""),
+      body: String(form.get("body") ?? ""),
+    });
+    await audit({ actorId: user.id, action: "review.create", targetType: "vendor", targetId: String(form.get("vendorId")) });
+    refresh();
+    return { status: "posted", at: Date.now() };
+  } catch (e) {
+    if (e instanceof ReviewNotAllowedError) return { status: "error", error: e.reason === "tooEarly" ? "tooEarly" : e.reason === "exists" ? "exists" : "generic", at: Date.now() };
+    if (e && typeof e === "object" && "issues" in e) return { status: "error", error: "invalid", at: Date.now() };
+    console.error(e);
+    return { status: "error", error: "generic", at: Date.now() };
+  }
+}
+
+export async function replyReviewAction(reviewId: string, reply: string): Promise<{ ok: boolean }> {
+  const user = await currentUser();
+  if (!user) return { ok: false };
+  try {
+    await replyToReview(user, reviewId, reply);
+    refresh();
+    return { ok: true };
+  } catch {
+    return { ok: false };
+  }
+}
+
+export async function reportReviewAction(reviewId: string, reason: string): Promise<{ ok: boolean }> {
+  const user = await currentUser();
+  if (!user) return { ok: false };
+  try {
+    await reportReview(user, reviewId, reason);
+    refresh();
+    return { ok: true };
+  } catch {
+    return { ok: false };
+  }
+}
+
+export async function setReviewStatusAction(reviewId: string, status: "visible" | "hidden"): Promise<{ ok: boolean }> {
+  const user = await currentUser();
+  if (user?.role !== "admin" || !["visible", "hidden"].includes(status)) return { ok: false };
+  try {
+    await setReviewStatus(user, reviewId, status);
+    await audit({ actorId: user.id, action: `review.${status === "hidden" ? "hide" : "show"}`, targetType: "review", targetId: reviewId });
+    refresh();
+    return { ok: true };
+  } catch {
+    return { ok: false };
+  }
+}
+
+export async function toggleBusyDateAction(date: string): Promise<{ ok: boolean; busy?: boolean }> {
+  const user = await currentUser();
+  if (!user) return { ok: false };
+  try {
+    const busy = await toggleBusyDate(user, date);
+    return { ok: true, busy };
+  } catch {
     return { ok: false };
   }
 }

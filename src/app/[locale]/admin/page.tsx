@@ -20,9 +20,11 @@ import { updatePlanAction } from "@/modules/billing/actions";
 import {
   OrderReview,
   ReportReview,
+  ReviewModeration,
   SampleVendorButtons,
   VendorReview,
 } from "@/components/admin/admin-buttons";
+import { listReviewsForAdmin } from "@/modules/vendor/reviews";
 import { listVendorsForAdmin } from "@/modules/vendor/service";
 
 const tabs = [
@@ -112,8 +114,8 @@ async function Admin({
       <Table
         head={[
           "Created",
-          "Couple account",
-          "Wedding",
+          "Account",
+          "Wedding / vendor",
           "Package",
           "Amount",
           "Method / ref",
@@ -122,36 +124,50 @@ async function Admin({
         ]}
         th={th}
       >
-        {rows.map(({ order, planName, email, slug }) => (
-          <tr key={order.id}>
-            <td className={td}>{fmt.format(order.createdAt)}</td>
-            <td className={td}>{email}</td>
-            <td className={td}>/w/{slug}</td>
-            <td className={td}>{planName}</td>
-            <td className={`${td} tabular-nums`}>
-              {formatEtb(order.amountSantim, locale)}
-            </td>
-            <td className={`${td} font-mono text-xs`}>
-              {order.provider}
-              <br />
-              {order.manualReference ?? order.txRef}
-            </td>
-            <td className={td}>{order.status}</td>
-            <td className={td}>
-              {order.status === "awaiting_verification" ? (
-                <OrderReview
-                  orderId={order.id}
-                  approveLabel={t("admin.approve")}
-                  rejectLabel={t("admin.reject")}
-                />
-              ) : null}
-            </td>
-          </tr>
-        ))}
+        {rows.map(
+          ({ order, planName, email, slug, vendorSlug, vendorName }) => (
+            <tr key={order.id}>
+              <td className={td}>{fmt.format(order.createdAt)}</td>
+              <td className={td}>{email}</td>
+              <td className={td}>
+                {slug ? (
+                  `/w/${slug}`
+                ) : (
+                  <a
+                    href={`/${locale}/vendors/${vendorSlug}`}
+                    className="text-burgundy hover:underline"
+                  >
+                    {vendorName}
+                  </a>
+                )}
+              </td>
+              <td className={td}>{planName}</td>
+              <td className={`${td} tabular-nums`}>
+                {formatEtb(order.amountSantim, locale)}
+              </td>
+              <td className={`${td} font-mono text-xs`}>
+                {order.provider}
+                <br />
+                {order.manualReference ?? order.txRef}
+              </td>
+              <td className={td}>{order.status}</td>
+              <td className={td}>
+                {order.status === "awaiting_verification" ? (
+                  <OrderReview
+                    orderId={order.id}
+                    approveLabel={t("admin.approve")}
+                    rejectLabel={t("admin.reject")}
+                  />
+                ) : null}
+              </td>
+            </tr>
+          ),
+        )}
       </Table>
     );
   } else if (tab === "vendors") {
     const rows = await listVendorsForAdmin(admin);
+    const reviews = await listReviewsForAdmin(admin);
     content = (
       <>
         <div className="mb-4 flex flex-col gap-3 rounded-[var(--radius-control)] border border-line bg-white p-4 sm:flex-row sm:items-center sm:justify-between">
@@ -256,6 +272,34 @@ async function Admin({
             </tr>
           ))}
         </Table>
+        <h2 className="mb-3 mt-10 text-lg font-semibold">{t("admin.reviews")}</h2>
+        <Table head={["Created", "Vendor", "Rating", "Review", "Status", ""]} th={th}>
+          {reviews.map(({ review: r, vendorName, vendorSlug }) => (
+            <tr key={r.id}>
+              <td className={td}>{fmt.format(r.createdAt)}</td>
+              <td className={td}>
+                <a href={`/${locale}/vendors/${vendorSlug}`} className="text-burgundy hover:underline">
+                  {vendorName}
+                </a>
+              </td>
+              <td className={`${td} tabular-nums`}>{r.rating}/5</td>
+              <td className={`${td} max-w-md`}>
+                <p className="line-clamp-3">{r.body}</p>
+                <p className="mt-1 text-xs text-muted">— {r.authorName}</p>
+                {r.reportedAt ? (
+                  <p className="mt-1 text-xs font-medium text-danger">
+                    {t("admin.reportedReview")}
+                    {r.reportReason ? `: “${r.reportReason}”` : ""}
+                  </p>
+                ) : null}
+              </td>
+              <td className={td}>{r.status}</td>
+              <td className={td}>
+                <ReviewModeration reviewId={r.id} status={r.status} labels={{ hide: t("admin.hideReview"), show: t("admin.showReview") }} />
+              </td>
+            </tr>
+          ))}
+        </Table>
       </>
     );
   } else if (tab === "reports") {
@@ -348,7 +392,7 @@ async function Admin({
       </Table>
     );
   } else if (tab === "plans") {
-    const rows = await listPlans({ includeInactive: true });
+    const rows = await listPlans({ includeInactive: true, audience: "all" });
     content = (
       <div className="grid gap-4 md:grid-cols-3">
         {rows.map((p) => (
@@ -360,6 +404,11 @@ async function Admin({
             <input type="hidden" name="planId" value={p.id} />
             <p className="font-display text-xl">
               {p.nameEn} · <span lang="am">{p.nameAm}</span>
+            </p>
+            <p className="text-xs uppercase tracking-wide text-muted">
+              {p.audience === "vendor"
+                ? `${t("admin.vendors")} · ${p.durationDays} d`
+                : t("admin.weddings")}
             </p>
             <label className="block text-sm">
               {t("admin.price")}

@@ -3,7 +3,7 @@
 import { useTransition } from "react";
 import { reviewManualAction } from "@/modules/billing/actions";
 import { resolveReportAction } from "@/modules/admin/actions";
-import { reviewVendorAction, sampleVendorsAction } from "@/modules/vendor/actions";
+import { reviewVendorAction, sampleVendorsAction, setReviewStatusAction } from "@/modules/vendor/actions";
 
 const btn = "h-8 rounded-md px-3 text-[13px] font-medium disabled:opacity-50";
 
@@ -95,5 +95,20 @@ export function SampleVendorButtons({ hasSamples, labels }: { hasSamples: boolea
         </button>
       ) : null}
     </div>
+  );
+}
+
+export function ReviewModeration({ reviewId, status, labels }: { reviewId: string; status: "visible" | "hidden"; labels: { hide: string; show: string } }) {
+  const [pending, start] = useTransition();
+  const next = status === "visible" ? "hidden" : "visible";
+  return (
+    <button
+      type="button"
+      disabled={pending}
+      className={`${btn} ${status === "visible" ? "border border-danger/30 text-danger" : "border border-ink/15"}`}
+      onClick={() => start(async () => void (await setReviewStatusAction(reviewId, next)))}
+    >
+      {status === "visible" ? labels.hide : labels.show}
+    </button>
   );
 }

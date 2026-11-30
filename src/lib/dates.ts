@@ -90,3 +90,8 @@ export function formatWeddingDate(instant: Date, locale: Locale, display: Calend
   if (display === "gregorian") return [greg];
   return locale === "am" ? [eth, greg] : [greg, eth];
 }
+
+/** Today's calendar date in Addis Ababa as "YYYY-MM-DD" (wedding dates are compared as days there). */
+export function todayInAddis(now: Date = new Date()): string {
+  return new Intl.DateTimeFormat("en-CA", { timeZone: WEDDING_TIME_ZONE, year: "numeric", month: "2-digit", day: "2-digit" }).format(now);
+}

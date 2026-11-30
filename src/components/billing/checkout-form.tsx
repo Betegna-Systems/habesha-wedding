@@ -6,7 +6,7 @@ import { startCheckoutAction, type CheckoutState } from "@/modules/billing/actio
 import { Button } from "@/components/ui/button";
 import { FormError } from "@/components/ui/field";
 
-export type PlanOption = { code: string; name: string; price: string; features: React.ReactNode; popular?: boolean };
+export type PlanOption = { code: string; name: string; price: React.ReactNode; features: React.ReactNode; popular?: boolean };
 
 export function CheckoutForm({
   weddingId,
@@ -14,7 +14,8 @@ export function CheckoutForm({
   methods,
   initialPlan,
 }: {
-  weddingId: string;
+  /** Omit for a vendor plan purchase. */
+  weddingId?: string;
   plans: PlanOption[];
   methods: { chapa: boolean; manual: boolean };
   initialPlan: string;
@@ -28,7 +29,7 @@ export function CheckoutForm({
   return (
     <form action={action} className="space-y-8">
       <input type="hidden" name="locale" value={locale} />
-      <input type="hidden" name="weddingId" value={weddingId} />
+      {weddingId ? <input type="hidden" name="weddingId" value={weddingId} /> : <input type="hidden" name="target" value="vendor" />}
       <input type="hidden" name="planCode" value={plan} />
       <input type="hidden" name="method" value={method} />
       <FormError>{state.error ? t(state.error === "provider" ? "billing.unavailable" : "errors.generic") : null}</FormError>

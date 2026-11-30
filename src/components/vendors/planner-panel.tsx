@@ -8,7 +8,7 @@ import { VENDOR_CITIES } from "@/modules/vendor/catalog";
 import { Button, LinkButton } from "@/components/ui/button";
 import { Field, Input, Select, Textarea } from "@/components/ui/field";
 
-export type PlannerWedding = { id: string; couple: string; date: string; guestPeople: number; saved: string | null; quoted: string | null };
+export type PlannerWedding = { id: string; couple: string; date: string; guestPeople: number; saved: string | null; quoted: string | null; busy: boolean };
 
 /** "Save to my wedding" + "Ask for a quote" on a vendor's public page. */
 export function PlannerPanel({
@@ -70,6 +70,11 @@ export function PlannerPanel({
             ))}
           </Select>
         </Field>
+      ) : null}
+      {wedding ? (
+        <p className={`text-sm ${wedding.busy ? "text-gold-ink" : "text-success"}`}>
+          {wedding.busy ? t("vendors.busyOnYourDate", { date: wedding.date }) : `✓ ${t("vendors.freeOnYourDate", { date: wedding.date })}`}
+        </p>
       ) : null}
       {wedding ? <SaveButton key={`save-${wedding.id}`} weddingId={wedding.id} vendorId={vendorId} saved={wedding.saved} /> : null}
       {wedding ? (

@@ -89,6 +89,16 @@
 
 Not yet: vendor billing, reviews, availability calendar. Telegram alerts need a bot + public HTTPS webhook (not testable on localhost).
 
+## M7 — Vendor marketplace, Phase B ✅ (30 Nov 2026)
+
+- [x] Founding period on first approval; Standard and Featured plans paid by Chapa/Telebirr; Featured sorts first with a badge
+- [x] `VENDOR_PAYMENTS_REQUIRED` hides lapsed listings (off by default)
+- [x] Verified reviews (booked couples, after the wedding day), one vendor reply, report → admin hide/show
+- [x] Availability calendar; booked quotes block the date; directory date filter; "free on your date" for couples
+- [x] Admin: add/remove clearly-badged sample vendors
+- [x] Vendor outreach kit (messages, sign-up form, agreement, follow-ups) as a shareable doc
+- Tests: **81** unit/integration, **16** e2e (phone + desktop)
+
 ## Before launch
 
 These need people, accounts or decisions — they can't be done in code:

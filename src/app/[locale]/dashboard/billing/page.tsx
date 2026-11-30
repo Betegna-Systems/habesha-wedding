@@ -33,13 +33,13 @@ async function Orders({ locale }: { locale: Locale }) {
         <p className="mt-8 text-muted">{t("billing.noOrders")}</p>
       ) : (
         <ul className="mt-8 divide-y divide-line rounded-[var(--radius-card)] border border-line bg-white">
-          {rows.map(({ order, planName, planNameAm, config }) => {
-            const c = config as { brideName: string; groomName: string };
+          {rows.map(({ order, planName, planNameAm, config, vendorName }) => {
+            const c = config as { brideName: string; groomName: string } | null;
             return (
               <li key={order.id} className="flex flex-wrap items-center justify-between gap-3 px-5 py-4">
                 <div>
                   <p className="font-medium">
-                    {c.brideName} &amp; {c.groomName} · {locale === "am" ? planNameAm : planName}
+                    {c ? `${c.brideName} & ${c.groomName}` : vendorName} · {locale === "am" ? planNameAm : planName}
                   </p>
                   <p className="text-sm text-muted">
                     {fmt.format(order.createdAt)} · {formatEtb(order.amountSantim, locale)} · {t(statusKey[order.status])}

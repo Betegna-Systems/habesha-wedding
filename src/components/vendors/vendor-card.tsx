@@ -15,14 +15,23 @@ export function VendorCard({ vendor, locale, t }: { vendor: Vendor; locale: stri
           // eslint-disable-next-line @next/next/no-img-element -- our own /media route serves sized WebP already
           <img src={`/media/${vendor.coverId}?w=600`} alt="" loading="lazy" className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]" />
         ) : null}
-        {vendor.isSample ? <span className="absolute left-3 top-3 rounded-full bg-white/90 px-2.5 py-1 text-xs font-medium text-ink shadow-sm">{t("vendors.sampleBadge")}</span> : null}
+        <span className="absolute left-3 top-3 flex flex-wrap gap-1.5">
+          {vendor.isSample ? <span className="rounded-full bg-white/90 px-2.5 py-1 text-xs font-medium text-ink shadow-sm">{t("vendors.sampleBadge")}</span> : null}
+          {vendor.featured ? <span className="rounded-full bg-gold px-2.5 py-1 text-xs font-medium text-ink shadow-sm">★ {t("vendors.featured")}</span> : null}
+          {vendor.founding ? <span className="rounded-full bg-white/90 px-2.5 py-1 text-xs font-medium text-burgundy shadow-sm">{t("vendors.foundingBadge")}</span> : null}
+        </span>
       </div>
       <div className="space-y-1 p-4">
         <p className="text-[13px] font-medium uppercase tracking-wide text-gold-ink">{t(`vendors.cat.${vendor.category}`)}</p>
         <h3 className="font-display text-xl leading-snug text-ink">{vendor.name}</h3>
         <p className="text-sm text-muted">{cities.slice(0, 3).join(" · ")}{cities.length > 3 ? " …" : ""}</p>
-        <p className="pt-1 text-[15px] font-medium text-ink">
-          {vendor.priceFromSantim != null ? t("vendors.fromPrice", { price: formatEtbPrice(vendor.priceFromSantim, locale) }) : t("vendors.askPrice")}
+        <p className="flex items-center justify-between gap-2 pt-1 text-[15px] font-medium text-ink">
+          <span>{vendor.priceFromSantim != null ? t("vendors.fromPrice", { price: formatEtbPrice(vendor.priceFromSantim, locale) }) : t("vendors.askPrice")}</span>
+          {vendor.rating ? (
+            <span className="text-sm font-normal text-muted" aria-label={t(vendor.reviewCount === 1 ? "vendors.reviewsSummaryOne" : "vendors.reviewsSummary", { rating: vendor.rating, count: vendor.reviewCount })}>
+              <span className="text-gold">★</span> {vendor.rating} ({vendor.reviewCount})
+            </span>
+          ) : null}
         </p>
       </div>
     </Link>

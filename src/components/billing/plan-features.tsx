@@ -1,6 +1,6 @@
 import type { Translate } from "@/lib/i18n";
 
-type Features = { premiumTemplates: boolean; personalLinks: boolean; cards: boolean; print: boolean };
+type Features = { premiumTemplates?: boolean; personalLinks?: boolean; cards?: boolean; print?: boolean };
 
 export function PlanFeatures({ code, features, t }: { code: string; features: Features; t: Translate }) {
   const items = [

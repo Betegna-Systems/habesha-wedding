@@ -20,6 +20,21 @@ import {
   type VendorCategory,
 } from "./catalog";
 import { sendTelegram, telegramBotUsername, telegramEnabled } from "./telegram";
+import { billingConfig } from "@/modules/billing/service";
+
+// ── Listing visibility ────────────────────────────────────────────────────────
+
+/**
+ * Approved vendors are public. When VENDOR_PAYMENTS_REQUIRED=true they also need listing time
+ * left (founding period or a paid plan); sample listings are exempt.
+ */
+const listedSql = () =>
+  billingConfig().vendorRequired ? sql`(${schema.vendors.isSample} = 1 or ${schema.vendors.listedUntil} > now())` : sql`true`;
+const isListed = (v: { isSample: number; listedUntil: Date | null }) =>
+  !billingConfig().vendorRequired || v.isSample === 1 || (!!v.listedUntil && v.listedUntil > new Date());
+const featuredSql = sql<boolean>`coalesce(${schema.vendors.featuredUntil} > now(), false)`;
+const ratingSql = sql<string | null>`(select round(avg(r.rating)::numeric, 1)::text from vendor_reviews r where r.vendor_id = "vendors"."id" and r.status = 'visible')`;
+const reviewCountSql = sql<number>`(select count(*)::int from vendor_reviews r where r.vendor_id = "vendors"."id" and r.status = 'visible')`;
 
 /** Thrown for missing vendors AND vendors the actor may not see, so existence never leaks. */
 export class VendorNotFoundError extends Error {}
@@ -269,14 +284,21 @@ export type VendorCard = {
   priceFromSantim: number | null;
   coverId: string | null;
   isSample: number;
+  featured: boolean;
+  founding: number;
+  rating: string | null;
+  reviewCount: number;
 };
 
 const coverSql = sql<string | null>`(
   select vp.id from vendor_photos vp where vp.vendor_id = "vendors"."id" order by vp.sort, vp.created_at limit 1
 )`;
 
-export async function listApprovedVendors(filter: { category?: string; city?: string } = {}): Promise<VendorCard[]> {
-  const where = [eq(schema.vendors.status, "approved")];
+export async function listApprovedVendors(filter: { category?: string; city?: string; date?: string } = {}): Promise<VendorCard[]> {
+  const where = [eq(schema.vendors.status, "approved"), listedSql()];
+  // "Free on my date": no busy mark on that day (a wedding date is a calendar day).
+  if (filter.date && /^\d{4}-\d{2}-\d{2}$/.test(filter.date))
+    where.push(sql`not exists (select 1 from vendor_busy_dates b where b.vendor_id = ${schema.vendors.id} and b.date = ${filter.date})`);
   if (filter.category && (VENDOR_CATEGORIES as readonly string[]).includes(filter.category)) where.push(eq(schema.vendors.category, filter.category));
   if (filter.city && isVendorCity(filter.city)) where.push(sql`${schema.vendors.cities} @> ${JSON.stringify([filter.city])}::jsonb`);
   const rows = await db
@@ -289,11 +311,15 @@ export async function listApprovedVendors(filter: { category?: string; city?: st
       priceFromSantim: schema.vendors.priceFromSantim,
       coverId: coverSql,
       isSample: schema.vendors.isSample,
+      featured: featuredSql,
+      founding: schema.vendors.founding,
+      rating: ratingSql,
+      reviewCount: reviewCountSql,
     })
     .from(schema.vendors)
     .where(and(...where))
-    // Real vendors first; sample listings only fill the space after them.
-    .orderBy(asc(schema.vendors.isSample), desc(schema.vendors.approvedAt))
+    // Featured first, then real vendors; sample listings only fill the space after them.
+    .orderBy(asc(schema.vendors.isSample), desc(featuredSql), desc(schema.vendors.approvedAt))
     .limit(120);
   return rows as VendorCard[];
 }
@@ -303,7 +329,7 @@ export async function approvedCountsByCategory(): Promise<Record<string, number>
   const rows = await db
     .select({ category: schema.vendors.category, n: sql<number>`count(*)::int` })
     .from(schema.vendors)
-    .where(eq(schema.vendors.status, "approved"))
+    .where(and(eq(schema.vendors.status, "approved"), listedSql()))
     .groupBy(schema.vendors.category);
   return Object.fromEntries(rows.map((r) => [r.category, r.n]));
 }
@@ -315,7 +341,8 @@ export async function getVendorProfile(slug: string, viewer: Actor | null) {
   if (!v) return null;
   const isOwner = viewer?.id === v.ownerId;
   const isAdmin = viewer?.role === "admin";
-  if (v.status !== "approved" && !isOwner && !isAdmin) return null;
+  const live = v.status === "approved" && isListed(v);
+  if (!live && !isOwner && !isAdmin) return null;
   // Only public fields leave this function: never license/TIN, Telegram chat or review notes.
   const pub = {
     id: v.id,
@@ -332,8 +359,10 @@ export async function getVendorProfile(slug: string, viewer: Actor | null) {
     website: v.website,
     status: v.status,
     isSample: v.isSample === 1,
+    featured: !!v.featuredUntil && v.featuredUntil > new Date(),
+    founding: v.founding === 1,
   };
-  return { vendor: pub, photos: await photosOf(v.id), isOwner, preview: v.status !== "approved" };
+  return { vendor: pub, photos: await photosOf(v.id), isOwner, preview: !live };
 }
 
 /** Serves a portfolio image: public once the vendor is approved, else owner/admin only. */
@@ -363,8 +392,8 @@ export async function readVendorPhoto(photoId: string, width: number, viewer: Ac
 async function approvedVendorById(vendorId: string) {
   if (!z.uuid().safeParse(vendorId).success) throw new VendorNotFoundError();
   const [v] = await db.select().from(schema.vendors).where(and(eq(schema.vendors.id, vendorId), eq(schema.vendors.status, "approved"))).limit(1);
-  // Sample listings can't be saved, asked for quotes or booked.
-  if (!v || v.isSample) throw new VendorNotFoundError();
+  // Sample listings (and lapsed ones) can't be saved, asked for quotes or booked.
+  if (!v || v.isSample || !isListed(v)) throw new VendorNotFoundError();
   return v;
 }
 
@@ -428,6 +457,7 @@ export async function plannerContext(actor: Actor, vendorId: string) {
       guestPeople: sql<number>`(select coalesce(sum(g.household_size), 0)::int from guests g where g.wedding_id = "weddings"."id")`,
       saved: sql<string | null>`(select wv.status::text from wedding_vendors wv where wv.wedding_id = "weddings"."id" and wv.vendor_id = ${vendorId})`,
       quoted: sql<string | null>`(select q.status::text from quote_requests q where q.wedding_id = "weddings"."id" and q.vendor_id = ${vendorId})`,
+      busy: sql<boolean>`exists (select 1 from vendor_busy_dates b where b.vendor_id = ${vendorId} and b.date = "weddings"."config"->>'date')`,
     })
     .from(schema.weddingMembers)
     .innerJoin(schema.weddings, eq(schema.weddings.id, schema.weddingMembers.weddingId))
@@ -435,7 +465,7 @@ export async function plannerContext(actor: Actor, vendorId: string) {
     .orderBy(desc(schema.weddings.createdAt));
   return rows.map((r) => {
     const c = weddingConfigSchema.parse(r.config);
-    return { id: r.id, couple: `${c.brideName} & ${c.groomName}`, date: c.date, guestPeople: r.guestPeople, saved: r.saved, quoted: r.quoted };
+    return { id: r.id, couple: `${c.brideName} & ${c.groomName}`, date: c.date, guestPeople: r.guestPeople, saved: r.saved, quoted: r.quoted, busy: r.busy };
   });
 }
 
@@ -520,8 +550,27 @@ export async function setQuoteStatus(actor: Actor, quoteId: string, status: "new
     .update(schema.quoteRequests)
     .set({ status, updatedAt: new Date() })
     .where(and(eq(schema.quoteRequests.id, quoteId), eq(schema.quoteRequests.vendorId, v.id)))
-    .returning({ id: schema.quoteRequests.id });
+    .returning({ id: schema.quoteRequests.id, eventDate: schema.quoteRequests.eventDate });
   if (rows.length === 0) throw new VendorNotFoundError();
+  await syncBookingDate(v.id, rows[0].eventDate, status === "booked");
+}
+
+/** Keeps the calendar in step when a quote is marked booked (or un-booked). */
+async function syncBookingDate(vendorId: string, date: string, booked: boolean) {
+  if (booked) {
+    await db.insert(schema.vendorBusyDates).values({ vendorId, date, source: "booking" }).onConflictDoNothing();
+    return;
+  }
+  // Only remove a mark the booking itself added, and only if no other booking holds that day.
+  const [other] = await db
+    .select({ id: schema.quoteRequests.id })
+    .from(schema.quoteRequests)
+    .where(and(eq(schema.quoteRequests.vendorId, vendorId), eq(schema.quoteRequests.eventDate, date), eq(schema.quoteRequests.status, "booked")))
+    .limit(1);
+  if (other) return;
+  await db
+    .delete(schema.vendorBusyDates)
+    .where(and(eq(schema.vendorBusyDates.vendorId, vendorId), eq(schema.vendorBusyDates.date, date), eq(schema.vendorBusyDates.source, "booking")));
 }
 
 /** Booked vendors the couple chose to credit, for the published wedding page. */
@@ -537,6 +586,7 @@ export async function weddingCredits(weddingId: string) {
         eq(schema.weddingVendors.showOnPage, 1),
         eq(schema.vendors.status, "approved"),
         eq(schema.vendors.isSample, 0),
+        listedSql(),
       ),
     )
     .orderBy(asc(schema.vendors.category), asc(schema.vendors.name));
@@ -565,8 +615,15 @@ export async function listVendorsForAdmin(actor: Actor) {
 export async function reviewVendor(actor: Actor, vendorId: string, decision: "approve" | "reject" | "suspend", note = "") {
   if (actor.role !== "admin") throw new VendorNotFoundError();
   if (!z.uuid().safeParse(vendorId).success) throw new VendorNotFoundError();
-  const [v] = await db.select({ status: schema.vendors.status }).from(schema.vendors).where(eq(schema.vendors.id, vendorId)).limit(1);
+  const [v] = await db
+    .select({ status: schema.vendors.status, approvedAt: schema.vendors.approvedAt, listedUntil: schema.vendors.listedUntil })
+    .from(schema.vendors)
+    .where(eq(schema.vendors.id, vendorId))
+    .limit(1);
   if (!v) throw new VendorNotFoundError();
+  // First approval ever: the founding period (VENDOR_FOUNDING_DAYS) starts now.
+  const { foundingDays } = billingConfig();
+  const founding = decision === "approve" && !v.approvedAt && foundingDays > 0;
   const allowed = { approve: ["pending", "suspended", "rejected"], reject: ["pending"], suspend: ["approved"] }[decision];
   if (!allowed.includes(v.status)) throw new VendorStateError("status");
   const status = { approve: "approved", reject: "rejected", suspend: "suspended" }[decision] as "approved" | "rejected" | "suspended";
@@ -576,8 +633,25 @@ export async function reviewVendor(actor: Actor, vendorId: string, decision: "ap
       status,
       reviewNote: note.trim().slice(0, 500) || null,
       ...(status === "approved" ? { approvedAt: new Date() } : {}),
+      ...(founding ? { founding: 1, listedUntil: new Date(Math.max(Date.now(), v.listedUntil?.getTime() ?? 0) + foundingDays * 86_400_000) } : {}),
       updatedAt: new Date(),
     })
     .where(eq(schema.vendors.id, vendorId));
   return status;
+}
+
+/** What the vendor's plan tab shows. */
+export async function vendorPlanStatus(actor: Actor) {
+  const v = await requireOwnVendor(actor);
+  const now = new Date();
+  return {
+    required: billingConfig().vendorRequired,
+    founding: v.founding === 1,
+    listedUntil: v.listedUntil,
+    featuredUntil: v.featuredUntil,
+    listed: isListed(v),
+    featured: !!v.featuredUntil && v.featuredUntil > now,
+    status: v.status,
+    isSample: v.isSample === 1,
+  };
 }
