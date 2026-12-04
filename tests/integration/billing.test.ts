@@ -1,5 +1,6 @@
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 import { createHmac } from "node:crypto";
+import { sql } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { registerUser } from "@/modules/identity/service";
 import { createWedding, deleteWedding, getWeddingForActor, setPublished, updateWedding, WeddingNotFoundError } from "@/modules/wedding/service";
@@ -37,6 +38,9 @@ let stranger: Awaited<ReturnType<typeof couple>>;
 let admin: { id: string; role: "admin" };
 
 beforeAll(async () => {
+  // This file uses fixed payment references, so it can't rely on another file having cleared
+  // the tables first (vitest may run files in any order).
+  await db.execute(sql`truncate payments, orders cascade`);
   process.env.PAYMENTS_REQUIRED = "true";
   process.env.MANUAL_PAYMENT_TELEBIRR = "0911000000";
   owner = await couple();

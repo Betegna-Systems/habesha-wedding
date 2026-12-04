@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useId, useRef, useState } from "react";
 import { cardTemplateKeys, type CardTemplateKey } from "@/cards";
 import { useI18n } from "@/lib/i18n/client";
+import { shrinkImage } from "@/lib/shrink-image";
 import { Button } from "@/components/ui/button";
 import { ScaledCard } from "./scaled-card";
 
@@ -45,10 +46,12 @@ export function CardStudio({ slug, couple, invite, defaultName = "" }: { slug: s
     gold: t("cards.tplGold"),
   };
 
-  const pickPhoto = (f?: File) => {
+  const pickPhoto = async (picked?: File) => {
     setError(null);
-    if (!f) return;
-    if (f.size > MAX_BYTES || !/^image\/(jpeg|png|webp|avif)$/.test(f.type)) return setError("errorImage");
+    if (!picked) return;
+    if (!/^image\/(jpeg|png|webp|avif)$/.test(picked.type)) return setError("errorImage");
+    const f = await shrinkImage(picked);
+    if (f.size > MAX_BYTES) return setError("errorImage");
     setFile(f);
     setPhotoUrl(URL.createObjectURL(f));
   };
@@ -180,7 +183,7 @@ export function CardStudio({ slug, couple, invite, defaultName = "" }: { slug: s
                 </button>
               </div>
             ) : (
-              <input ref={fileRef} type="file" accept="image/jpeg,image/png,image/webp,image/avif" onChange={(e) => pickPhoto(e.target.files?.[0])} className="block text-sm" aria-label={t("cards.photo")} />
+              <input ref={fileRef} type="file" accept="image/jpeg,image/png,image/webp,image/avif" onChange={(e) => void pickPhoto(e.target.files?.[0])} className="block text-sm" aria-label={t("cards.photo")} />
             )}
             {file ? (
               <label className="flex items-start gap-3 text-sm">

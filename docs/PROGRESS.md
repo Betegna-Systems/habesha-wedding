@@ -107,6 +107,12 @@ Not yet: vendor billing, reviews, availability calendar. Telegram alerts need a 
 - [x] Any SMTP provider via `SMTP_URL`; without it, emails go to `.data/outbox` and the server log
 - Tests: **85** unit/integration, **18** e2e
 
+## Vercel-ready (4 Dec 2026)
+
+- [x] Photos shrunk in the browser before upload (fits Vercel's 4.5 MB limit, saves mobile data, strips GPS)
+- [x] Serverless DB pool settings; migrations use the direct (unpooled) URL; `vercel.json` (Frankfurt, migrate on build, daily cleanup cron)
+- [x] Guide: [DEPLOY-VERCEL.md](DEPLOY-VERCEL.md)
+
 ## Before launch
 
 These need people, accounts or decisions — they can't be done in code:

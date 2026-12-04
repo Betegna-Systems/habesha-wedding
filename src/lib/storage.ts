@@ -83,6 +83,8 @@ export function createStorage(env: Record<string, string | undefined> = process.
     });
     return new S3Storage(client, env.S3_BUCKET!);
   }
+  // Serverless file systems are read-only or wiped between requests: photos would vanish.
+  if (env.VERCEL) throw new Error("On Vercel, set STORAGE_DRIVER=s3 and the S3_* variables (e.g. Cloudflare R2). Local storage can't keep files there.");
   // Runtime path (env), not a build-time asset: keep the bundler from tracing the whole project.
   return new LocalStorage(path.resolve(/* turbopackIgnore: true */ env.STORAGE_DIR ?? "storage"));
 }

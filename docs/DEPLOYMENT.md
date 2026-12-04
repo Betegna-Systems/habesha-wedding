@@ -1,5 +1,7 @@
 # Deployment (single VPS)
 
+> Just want a public test site? See [DEPLOY-VERCEL.md](DEPLOY-VERCEL.md) (Vercel + Neon + Cloudflare R2). This page is the self-hosted VPS setup.
+
 > Hosting location is pending legal advice on Ethiopia's Personal Data Protection Proclamation No. 1321/2024 (possible data localisation). The stack is portable: any Linux VPS with Docker.
 
 ```bash

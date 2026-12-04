@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import Cropper, { type Area } from "react-easy-crop";
 import { useI18n } from "@/lib/i18n/client";
+import { shrinkImage } from "@/lib/shrink-image";
 import { Button, buttonClass } from "@/components/ui/button";
 
 const MAX_BYTES = 10 * 1024 * 1024;
@@ -39,11 +40,13 @@ export function PhotoField({
 
   useEffect(() => () => void (src && URL.revokeObjectURL(src)), [src]);
 
-  const pick = (f: File | undefined) => {
+  const pick = async (picked: File | undefined) => {
     setError(null);
-    if (!f) return;
+    if (!picked) return;
+    if (!ACCEPT.split(",").includes(picked.type)) return setError("invalidImage");
+    // Shrink first, so the cropper and the server work on the same (smaller) image.
+    const f = await shrinkImage(picked);
     if (f.size > MAX_BYTES) return setError("tooLarge");
-    if (!ACCEPT.split(",").includes(f.type)) return setError("invalidImage");
     setFile(f);
     setSrc(URL.createObjectURL(f));
     setZoom(1);
@@ -112,7 +115,7 @@ export function PhotoField({
         <label htmlFor={inputId} className={buttonClass("secondary", "sm", "cursor-pointer")}>
           {photoId ? t("photo.change") : t("photo.choose")}
         </label>
-        <input ref={inputRef} id={inputId} type="file" accept={ACCEPT} className="sr-only" onChange={(e) => pick(e.target.files?.[0])} />
+        <input ref={inputRef} id={inputId} type="file" accept={ACCEPT} className="sr-only" onChange={(e) => void pick(e.target.files?.[0])} />
         {photoId ? (
           <Button type="button" variant="ghost" size="sm" onClick={remove}>
             {t("photo.remove")}

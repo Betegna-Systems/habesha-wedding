@@ -3,6 +3,7 @@
 import { useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { useI18n } from "@/lib/i18n/client";
+import { shrinkImage } from "@/lib/shrink-image";
 import { vendorPhotoAction } from "@/modules/vendor/actions";
 import { buttonClass } from "@/components/ui/button";
 
@@ -23,7 +24,7 @@ export function PhotoManager({ photos, max }: { photos: Array<{ id: string }>; m
     setProgress({ done: 0, total: list.length });
     for (const [i, file] of list.entries()) {
       const body = new FormData();
-      body.set("file", file);
+      body.set("file", await shrinkImage(file));
       body.set("consent", String(consent));
       const res = await fetch("/api/v1/vendor/photos", { method: "POST", body }).catch(() => null);
       if (!res?.ok) {
