@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import postgres from "postgres";
+import { emailLink } from "./helpers/outbox";
 
 /**
  * Vendor marketplace, end to end:
@@ -26,6 +27,12 @@ test("vendor lists → admin approves → couple saves, asks for a quote, books 
   // ── 1. The vendor signs up straight into "My business" ────────────────────
   await register(page, "Meskerem Alemu", `vendor-${id}@example.com`, "/en/dashboard/business");
   await expect(page).toHaveURL(/\/en\/dashboard\/business$/);
+  // Vendors confirm their email (the link from the sign-up email) before sending for review.
+  await expect(page.getByText(/Please confirm your email/)).toBeVisible();
+  await page.goto(await emailLink(`vendor-${id}@example.com`, /Confirm your email/));
+  await expect(page.getByText("Thank you, your email is confirmed.")).toBeVisible();
+  await page.goto("/en/dashboard/business");
+  await expect(page.getByText(/Please confirm your email/)).toHaveCount(0);
   await page.getByLabel("Business name").fill(business);
   await page.getByLabel("Category").selectOption("decor");
   await page.getByLabel("Adama").check(); // Addis Ababa is pre-ticked

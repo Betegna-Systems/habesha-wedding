@@ -14,7 +14,8 @@ import {
   registerUser,
   verifyCredentials,
 } from "./service";
-import { clearSessionCookie, readSessionToken, setSessionCookie } from "./session";
+import { clearSessionCookie, currentUser, readSessionToken, setSessionCookie } from "./session";
+import { isEmailVerified, newPasswordSchema, requestPasswordReset, resetPassword, sendVerificationEmail } from "./recovery";
 
 export type AuthState = {
   error?: "invalidCredentials" | "emailTaken" | "rateLimited" | "generic";
@@ -50,10 +51,12 @@ export async function registerAction(_: AuthState, form: FormData): Promise<Auth
     };
   }
   try {
-    const user = await registerUser({ ...parsed.data });
+    const user = await registerUser({ ...parsed.data }, locale);
     const session = await createSession(user.id, { ip, userAgent: await userAgent() });
     await setSessionCookie(session.token, session.expiresAt);
     await audit({ actorId: user.id, action: "user.register", targetType: "user", targetId: user.id, ip });
+    // A failed email must not fail sign-up: the dashboard banner offers "Send again".
+    await sendVerificationEmail(user, locale).catch((e) => console.error("verification email failed", e));
   } catch (e) {
     if (e instanceof EmailTakenError) return { error: "emailTaken", values };
     console.error(e);
@@ -89,4 +92,54 @@ export async function logoutAction(form: FormData) {
   if (token) await deleteSession(token);
   await clearSessionCookie();
   redirect(`/${localeOf(form)}`);
+}
+
+// ── Forgotten password and email confirmation ────────────────────────────────
+
+export type ForgotState = { status: "idle" };
+
+/**
+ * Always ends on the same "sent" page, whether or not the email has an account. A redirect (not
+ * client state) so it also works before the page's JavaScript has loaded on a slow phone.
+ */
+export async function forgotPasswordAction(_: ForgotState, form: FormData): Promise<ForgotState> {
+  const locale = localeOf(form);
+  const email = String(form.get("email") ?? "").trim().toLowerCase().slice(0, 254);
+  const ip = await clientIp();
+  const okIp = await rateLimit(`forgot-ip:${ip}`, 10, 3600);
+  const okEmail = await rateLimit(`forgot-email:${email}`, 3, 3600);
+  if (okIp && okEmail && /^\S+@\S+\.\S+$/.test(email)) {
+    await requestPasswordReset(email, locale).catch((e) => console.error("reset email failed", e));
+  }
+  redirect(`/${locale}/forgot-password?sent=1`);
+}
+
+export type ResetState = { error?: "invalid" | "weakPassword" | "rateLimited" };
+
+export async function resetPasswordAction(_: ResetState, form: FormData): Promise<ResetState> {
+  const locale = localeOf(form);
+  const ip = await clientIp();
+  if (!(await rateLimit(`reset-ip:${ip}`, 20, 3600))) return { error: "rateLimited" };
+  const password = String(form.get("password") ?? "");
+  if (!newPasswordSchema.safeParse(password).success) return { error: "weakPassword" };
+  const userId = await resetPassword(String(form.get("token") ?? ""), password);
+  if (!userId) return { error: "invalid" };
+  const session = await createSession(userId, { ip, userAgent: await userAgent() });
+  await setSessionCookie(session.token, session.expiresAt);
+  await audit({ actorId: userId, action: "user.password_reset", targetType: "user", targetId: userId, ip });
+  redirect(`/${locale}/reset-password?done=1`);
+}
+
+export async function resendVerificationAction(locale: string): Promise<{ ok: boolean }> {
+  const user = await currentUser();
+  if (!user) return { ok: false };
+  if (await isEmailVerified(user.id)) return { ok: true };
+  if (!(await rateLimit(`verify-send:${user.id}`, 3, 3600))) return { ok: false };
+  try {
+    await sendVerificationEmail(user, isLocale(locale) ? locale : "en");
+    return { ok: true };
+  } catch (e) {
+    console.error(e);
+    return { ok: false };
+  }
 }

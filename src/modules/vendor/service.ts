@@ -40,7 +40,7 @@ const reviewCountSql = sql<number>`(select count(*)::int from vendor_reviews r w
 export class VendorNotFoundError extends Error {}
 export class VendorExistsError extends Error {}
 export class VendorStateError extends Error {
-  constructor(readonly reason: "photos" | "status") {
+  constructor(readonly reason: "photos" | "status" | "email") {
     super(reason);
   }
 }
@@ -180,6 +180,9 @@ export async function submitVendorForReview(actor: Actor) {
   if (v.status !== "draft" && v.status !== "rejected") throw new VendorStateError("status");
   const photos = await photosOf(v.id);
   if (photos.length < MIN_PHOTOS_TO_SUBMIT) throw new VendorStateError("photos");
+  // A confirmed email keeps throwaway sign-ups out of the review queue.
+  const [owner] = await db.select({ verified: schema.users.emailVerifiedAt }).from(schema.users).where(eq(schema.users.id, actor.id)).limit(1);
+  if (!owner?.verified) throw new VendorStateError("email");
   await db
     .update(schema.vendors)
     .set({ status: "pending", submittedAt: new Date(), reviewNote: null, updatedAt: new Date() })

@@ -10,7 +10,7 @@ export const viewport: Viewport = { themeColor: "#FAF7F2", width: "device-width"
  */
 export default function WeddingRootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en">
+    <html lang="en" suppressHydrationWarning>
       <body className="min-h-svh">{children}</body>
     </html>
   );

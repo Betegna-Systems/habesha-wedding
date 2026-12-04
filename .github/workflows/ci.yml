@@ -20,6 +20,7 @@ jobs:
     env:
       DATABASE_URL: postgres://postgres:postgres@localhost:5432/wedding_test
       APP_URL: http://localhost:3000
+      EMAIL_OUTBOX_DIR: /tmp/e2e-outbox
       NEXT_TELEMETRY_DISABLED: 1
     steps:
       - uses: actions/checkout@v4
@@ -37,6 +38,7 @@ jobs:
           pnpm exec playwright install --with-deps chromium
           cp -r .next/static .next/standalone/.next/static && cp -r public .next/standalone/public
           export RATE_LIMIT_MULTIPLIER=50 STORAGE_DIR=$PWD/storage
+          export EMAIL_OUTBOX_DIR=/tmp/e2e-outbox
           PORT=3000 PAYMENTS_REQUIRED=false node .next/standalone/server.js &
           PORT=3001 APP_URL=http://localhost:3001 PAYMENTS_REQUIRED=true MANUAL_PAYMENT_TELEBIRR=0911000000 node .next/standalone/server.js &
           npx wait-on http://localhost:3000/en http://localhost:3001/en

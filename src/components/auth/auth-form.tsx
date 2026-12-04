@@ -54,6 +54,13 @@ export function AuthForm({ mode, next, template }: { mode: "login" | "register";
           aria-invalid={!!fe.password}
         />
       </Field>
+      {mode === "login" ? (
+        <p className="-mt-2 text-right text-sm">
+          <Link href={`/${locale}/forgot-password`} className="text-burgundy underline-offset-4 hover:underline">
+            {t("auth.forgotLink")}
+          </Link>
+        </p>
+      ) : null}
       <Button type="submit" className="w-full" disabled={pending}>
         {mode === "login" ? t("auth.submitLogin") : t("auth.submitRegister")}
       </Button>

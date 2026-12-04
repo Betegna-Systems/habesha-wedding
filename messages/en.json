@@ -59,7 +59,35 @@
     "invalidCredentials": "That email and password don't match. Try again.",
     "emailTaken": "An account with this email already exists. Log in instead?",
     "rateLimited": "Too many attempts. Please wait a few minutes and try again.",
-    "verifyPending": "Email verification is not switched on yet; you can use your account right away."
+    "forgotLink": "Forgot your password?",
+    "forgotTitle": "Reset your password",
+    "forgotBody": "Enter the email you signed up with. We'll send you a link to choose a new password.",
+    "forgotSubmit": "Send reset link",
+    "forgotSent": "If an account exists for that email, a reset link is on its way. It works for one hour. Check your spam folder if you don't see it.",
+    "backToLogin": "Back to log in",
+    "resetTitle": "Choose a new password",
+    "newPassword": "New password",
+    "resetSubmit": "Save new password",
+    "resetInvalid": "This reset link has expired or was already used. Ask for a new one.",
+    "requestNew": "Send a new link",
+    "resetDone": "Your password is changed. You're logged in, and signed out on every other device.",
+    "verifyTitle": "Confirm your email",
+    "verifyDone": "Thank you, your email is confirmed.",
+    "verifyFailed": "This confirmation link has expired or was already used. Log in and send a new one.",
+    "verifyBanner": "Please confirm your email: we sent a link to {email}.",
+    "verifyResend": "Send again",
+    "verifySent": "Sent. Check your inbox (and spam).",
+    "goToDashboard": "Go to my dashboard",
+    "resetEmailSubject": "Reset your password",
+    "resetEmailHeading": "Hello {name},",
+    "resetEmailBody": "Someone asked to reset the password for your account. Use the button below to choose a new one. The link works for one hour.",
+    "resetEmailIgnore": "If it wasn't you, you can ignore this email: your password stays the same.",
+    "resetEmailButton": "Choose a new password",
+    "verifyEmailSubject": "Confirm your email",
+    "verifyEmailHeading": "Welcome, {name}!",
+    "verifyEmailBody": "Please confirm this is your email address, so we can send you important messages about your wedding or business.",
+    "verifyEmailButton": "Confirm my email",
+    "emailFooter": "Selamta · Made in Addis Ababa. You received this because of an action on your account."
   },
   "dashboard": {
     "title": "My weddings",
@@ -700,6 +728,7 @@
     "vendorReviewsEmpty": "No reviews yet. Couples who book you can review you after their wedding.",
     "planPending": "Thank you. We're checking your payment, usually within a few hours. Your plan starts as soon as it's confirmed.",
     "reviewsSummaryOne": "{rating} out of 5 · 1 review",
-    "perDaysSuffix": "/ {days} days"
+    "perDaysSuffix": "/ {days} days",
+    "needEmail": "Please confirm your email first: use the link we sent you (or “Send again” at the top of the page)."
   }
 }

@@ -25,7 +25,7 @@ export default async function LocaleLayout({ children }: LayoutProps<"/[locale]"
   const l = await rootLocale();
   if (!isLocale(l)) notFound();
   return (
-    <html lang={l}>
+    <html lang={l} suppressHydrationWarning>
       <body className="min-h-svh">
         <I18nProvider locale={l} messages={getMessages(l)}>
           {children}

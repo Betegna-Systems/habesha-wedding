@@ -6,6 +6,8 @@ import { logoutAction } from "@/modules/identity/actions";
 import { Logo } from "@/components/site/logo";
 import { LanguageSwitch } from "@/components/site/language-switch";
 import { currentUser } from "@/modules/identity";
+import { isEmailVerified } from "@/modules/identity/recovery";
+import { VerifyEmailBanner } from "@/components/auth/recovery-forms";
 
 export const metadata = { robots: { index: false } };
 
@@ -45,6 +47,9 @@ export default async function DashboardLayout({ children }: LayoutProps<"/[local
           </div>
         </div>
       </header>
+      <Suspense fallback={null}>
+        <VerifyBanner />
+      </Suspense>
       <main id="main" className="flex-1">
         {children}
       </main>
@@ -60,4 +65,10 @@ async function AdminLink({ locale, label }: { locale: string; label: string }) {
       {label}
     </Link>
   );
+}
+
+async function VerifyBanner() {
+  const user = await currentUser();
+  if (!user || (await isEmailVerified(user.id))) return null;
+  return <VerifyEmailBanner email={user.email} />;
 }

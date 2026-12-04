@@ -495,3 +495,25 @@ export const vendorBusyDates = pgTable(
   },
   (t) => [primaryKey({ columns: [t.vendorId, t.date] }), index("vendor_busy_dates_date_idx").on(t.date)],
 );
+
+export const authTokenPurpose = pgEnum("auth_token_purpose", ["password_reset", "email_verify"]);
+
+/**
+ * One-time links sent by email. Only the SHA-256 of the token is stored; a token works once,
+ * until it expires (reset: 1 hour, verify: 7 days).
+ */
+export const authTokens = pgTable(
+  "auth_tokens",
+  {
+    id: uuid("id").primaryKey(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    purpose: authTokenPurpose("purpose").notNull(),
+    tokenHash: text("token_hash").notNull(),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+    usedAt: timestamp("used_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex("auth_tokens_hash_idx").on(t.tokenHash), index("auth_tokens_user_idx").on(t.userId, t.purpose)],
+);

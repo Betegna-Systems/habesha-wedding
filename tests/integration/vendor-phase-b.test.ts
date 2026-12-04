@@ -25,7 +25,11 @@ import { ReviewNotAllowedError, createReview, listReviewsForAdmin, publicReviews
 import { busyDates, toggleBusyDate } from "@/modules/vendor/calendar";
 
 const u = () => Math.random().toString(36).slice(2, 10);
-const mk = async (name = "Test User") => ({ ...(await registerUser({ fullName: name, email: `pb-${u()}@example.com`, password: "long enough pw" })), role: "couple" as const });
+const mk = async (name = "Test User") => {
+  const r = await registerUser({ fullName: name, email: `pb-${u()}@example.com`, password: "long enough pw" });
+  await db.update(schema.users).set({ emailVerifiedAt: new Date() }).where(eq(schema.users.id, r.id));
+  return { ...r, role: "couple" as const };
+};
 const jpeg = () => sharp({ create: { width: 800, height: 600, channels: 3, background: "#7a1f3d" } }).jpeg().toBuffer();
 const DAY = 86_400_000;
 

@@ -52,3 +52,4 @@ infra/certs
 
 # uploaded media (local storage driver)
 /storage
+.data/

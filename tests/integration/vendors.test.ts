@@ -37,7 +37,11 @@ import {
 } from "@/modules/vendor/service";
 
 const u = () => Math.random().toString(36).slice(2, 10);
-const user = async () => ({ ...(await registerUser({ fullName: "Vendor Owner", email: `v-${u()}@example.com`, password: "long enough pw" })), role: "couple" as const });
+const user = async () => {
+  const r = await registerUser({ fullName: "Vendor Owner", email: `v-${u()}@example.com`, password: "long enough pw" });
+  await db.update(schema.users).set({ emailVerifiedAt: new Date() }).where(eq(schema.users.id, r.id));
+  return { ...r, role: "couple" as const };
+};
 const jpeg = (color = "#7a1f3d") => sharp({ create: { width: 900, height: 700, channels: 3, background: color } }).jpeg().toBuffer();
 
 const profile = (over: Record<string, unknown> = {}) => ({

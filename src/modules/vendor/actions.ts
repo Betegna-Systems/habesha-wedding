@@ -84,7 +84,7 @@ async function saveVendorProfile(form: FormData): Promise<VendorFormState> {
   }
 }
 
-export async function submitVendorAction(): Promise<{ ok: boolean; error?: "photos" | "status" }> {
+export async function submitVendorAction(): Promise<{ ok: boolean; error?: "photos" | "status" | "email" }> {
   const user = await currentUser();
   if (!user) return { ok: false };
   try {

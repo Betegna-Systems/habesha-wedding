@@ -10,6 +10,8 @@ export const SESSION_TTL_DAYS = 30;
 // OWASP-recommended Argon2id parameters (19 MiB, 2 iterations, 1 lane).
 const ARGON = { memoryCost: 19456, timeCost: 2, parallelism: 1 } as const;
 
+export const hashPassword = (password: string) => hash(password, ARGON);
+
 export const registerSchema = z.object({
   fullName: z.string().trim().min(2).max(80),
   email: z.string().trim().toLowerCase().email().max(254),
@@ -25,18 +27,18 @@ export type SessionUser = { id: string; email: string; fullName: string; role: "
 
 export class EmailTakenError extends Error {}
 
-export async function registerUser(input: z.infer<typeof registerSchema>): Promise<SessionUser> {
+export async function registerUser(input: z.infer<typeof registerSchema>, locale: "en" | "am" = "en"): Promise<SessionUser> {
   const passwordHash = await hash(input.password, ARGON);
   const id = newId();
   try {
-    await db.insert(schema.users).values({ id, email: input.email, fullName: input.fullName, passwordHash });
+    await db.insert(schema.users).values({ id, email: input.email, fullName: input.fullName, passwordHash, locale });
   } catch (e) {
     if (String((e as { cause?: { code?: string } }).cause?.code ?? (e as { code?: string }).code) === "23505") {
       throw new EmailTakenError();
     }
     throw e;
   }
-  return { id, email: input.email, fullName: input.fullName, role: "couple", locale: "en" };
+  return { id, email: input.email, fullName: input.fullName, role: "couple", locale };
 }
 
 // A real Argon2id hash of a random string, so failed lookups cost the same time as real ones.

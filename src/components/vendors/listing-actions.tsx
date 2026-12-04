@@ -18,7 +18,7 @@ export function SubmitListingButton({ label, minPhotos }: { label: string; minPh
         onClick={() =>
           start(async () => {
             const r = await submitVendorAction();
-            setError(r.ok ? null : r.error === "photos" ? t("vendors.needPhotos", { min: minPhotos }) : t("errors.generic"));
+            setError(r.ok ? null : r.error === "photos" ? t("vendors.needPhotos", { min: minPhotos }) : r.error === "email" ? t("vendors.needEmail") : t("errors.generic"));
           })
         }
       >

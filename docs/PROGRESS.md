@@ -24,7 +24,7 @@
 
 ## Open issues
 
-1. **Email verification and password reset are not implemented** — no email provider chosen. Users are told verification isn't on yet. Needed before public launch.
+1. ~~Email verification and password reset~~ — built in M8; production still needs an SMTP provider (`SMTP_URL`).
 2. **Docker image not built locally** (no daemon in the sandbox). CI builds it; first real deploy should be watched.
 3. Unknown `/w/<slug>` returns HTTP 200 with the not-found page (streaming limitation, page is `noindex`).
 4. Privacy and terms pages are **drafts** (English only) awaiting legal review; contact details missing.
@@ -99,6 +99,14 @@ Not yet: vendor billing, reviews, availability calendar. Telegram alerts need a 
 - [x] Vendor outreach kit (messages, sign-up form, agreement, follow-ups) as a shareable doc
 - Tests: **81** unit/integration, **16** e2e (phone + desktop)
 
+## M8 — Accounts: password reset and email confirmation ✅ (4 Dec 2026)
+
+- [x] "Forgot your password?": one-time link by email (1 hour); a reset signs the account out everywhere
+- [x] Same answer whether or not an email has an account; rate-limited per address and per email
+- [x] Email confirmation on sign-up (7-day link), dashboard banner with "Send again"; vendors must confirm before sending a listing for review
+- [x] Any SMTP provider via `SMTP_URL`; without it, emails go to `.data/outbox` and the server log
+- Tests: **85** unit/integration, **18** e2e
+
 ## Before launch
 
 These need people, accounts or decisions — they can't be done in code:
@@ -107,7 +115,7 @@ These need people, accounts or decisions — they can't be done in code:
 - [ ] **Native Amharic review** of all text (all Amharic was drafted by Claude)
 - [ ] **Legal**: privacy policy and terms (drafts in place), data-localisation advice under Proclamation 1321/2024 → choose hosting, ECA registration
 - [ ] **Payments**: Chapa merchant account; test-mode checkout to confirm the verify response; webhook secret; Telebirr merchant number for manual payments; refund policy
-- [ ] **Email provider** → then build email verification and password reset (not built)
+- [ ] **Email provider**: create an account (Resend or Brevo), verify the sending domain (SPF/DKIM), set `SMTP_URL` and `EMAIL_FROM`
 - [ ] **First real deploy** of the Docker stack (never run here: no Docker daemon in the build sandbox) + restore drill
 - [ ] **Photography/illustration** for the demo wedding and landing page
 - [ ] Lighthouse / slow-3G check on a low-end Android

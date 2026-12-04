@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import postgres from "postgres";
+import { emailLink } from "./helpers/outbox";
 
 /**
  * Vendor Phase B on the payments-on server (port 3001): founding period → buy Featured by
@@ -34,6 +35,8 @@ test("plans, calendar and reviews", async ({ page, browser }, info) => {
 
   // ── Vendor lists and is approved ───────────────────────────────────────────
   await register(page, "Dawit Bekele", `pb-vendor-${id}@example.com`, "/en/dashboard/business");
+  await page.goto(await emailLink(`pb-vendor-${id}@example.com`, /Confirm your email/));
+  await page.goto("/en/dashboard/business");
   await page.getByLabel("Business name").fill(business);
   await page.getByLabel("Category").selectOption("cars");
   await page.getByLabel("Phone").fill("0911 778899");
